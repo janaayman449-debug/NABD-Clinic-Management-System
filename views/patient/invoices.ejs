@@ -1,0 +1,87 @@
+<%- include('../partials/head', { pageTitle: 'My bills' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Billing &amp; receipts</span>
+          <h2>My bills</h2>
+          <p>Invoices are generated only after a visit is completed. You can review every payment and print a receipt.</p>
+        </div>
+        <a href="/patient/records" class="btn btn-light"><i class="bi bi-file-medical"></i> My records</a>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-receipt"></i></div></div>
+          <div class="stat-label">Total billed</div>
+          <div class="stat-value" style="font-size:1.35rem;"><%= formatMoney(billing.billed) %></div>
+          <span class="stat-trend"><%= billing.invoices.length %> invoice<%= billing.invoices.length === 1 ? '' : 's' %> on file</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-check2-circle"></i></div></div>
+          <div class="stat-label">Paid</div>
+          <div class="stat-value" style="font-size:1.35rem;"><%= formatMoney(billing.paid) %></div>
+          <span class="stat-trend"><%= billing.paidCount %> settled in full</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-amber"><i class="bi bi-wallet2"></i></div></div>
+          <div class="stat-label">Outstanding</div>
+          <div class="stat-value" style="font-size:1.35rem;"><%= formatMoney(billing.outstanding) %></div>
+          <span class="stat-trend"><%= billing.openCount %> open invoice<%= billing.openCount === 1 ? '' : 's' %></span>
+        </div>
+      </div>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Invoices</h3><p>Open an invoice to see its payment history.</p></div>
+          <span class="badge badge-soft-green"><%= billing.invoices.length %> total</span>
+        </div>
+        <div class="card-body">
+          <% if (!billing.invoices.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-receipt"></i></div>
+              <h3>No invoices yet</h3>
+              <p>After a completed visit, the billing team will generate your invoice and it will appear here.</p>
+              <a href="/patient/appointments" class="btn btn-light btn-sm">View my appointments</a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead>
+                  <tr><th>Invoice</th><th>Visit</th><th>Doctor</th><th>Amount</th><th>Balance</th><th>Status</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <% billing.invoices.forEach(invoice => { %>
+                    <tr>
+                      <td class="row-title"><%= invoice.invoice_number %><div class="row-sub"><%= formatDate(invoice.issue_date) %></div></td>
+                      <td><%= formatDate(invoice.appointment_date) %><div class="row-sub"><%= formatTime(invoice.appointment_time) %></div></td>
+                      <td><%= invoice.doctor_name || '—' %></td>
+                      <td class="money"><%= formatMoney(invoice.payable_amount) %></td>
+                      <td class="money <%= Number(invoice.balance) > 0 ? 'text-accent' : 'text-brand' %>"><%= formatMoney(invoice.balance) %></td>
+                      <td><span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span></td>
+                      <td class="text-end">
+                        <div class="table-actions justify-content-end">
+                          <a href="/patient/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm"><i class="bi bi-eye"></i> Details</a>
+                          <a href="/patient/invoices/<%= invoice.invoice_id %>/receipt" class="btn btn-light btn-sm"><i class="bi bi-printer"></i> Receipt</a>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

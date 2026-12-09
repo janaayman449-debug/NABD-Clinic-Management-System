@@ -1,0 +1,168 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow"><%= mode === 'create' ? 'New booking' : 'Change of plans' %></span>
+          <h2><%= mode === 'create' ? 'Book an appointment' : 'Reschedule appointment' %></h2>
+          <p><%= mode === 'create' ? 'Reserve a real 30-minute slot from the doctor’s working hours.' : 'Choose a new open slot. The patient is notified through the mock gateway.' %></p>
+        </div>
+        <a href="<%= mode === 'create' ? '/appointments' : (typeof formAction !== 'undefined' && formAction.startsWith('/doctor') ? '/doctor/appointments' : '/appointments/' + appointment.appointment_id) %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> Back</a>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Appointment details</h3><p>Availability is checked against the live schedule.</p></div>
+              <% if (mode !== 'create') { %><span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span><% } %>
+            </div>
+            <div class="card-body">
+              <% if (errors.form || message) { %>
+                <div class="alert alert-danger app-alert" role="alert">
+                  <i class="bi bi-exclamation-octagon-fill"></i><span><%= errors.form || message %></span>
+                </div>
+              <% } %>
+
+              <% if (mode !== 'create') { %>
+                <div class="soft-panel mb-4">
+                  <div class="soft-panel-head"><i class="bi bi-calendar2-week"></i><strong>Current booking #<%= appointment.appointment_id %></strong></div>
+                  <div class="detail-grid">
+                    <div><small>Patient</small><strong><%= appointment.patient_name %></strong></div>
+                    <div><small>Doctor</small><strong><%= appointment.doctor_name %></strong></div>
+                    <div><small>Date</small><strong><%= formatDateLong(appointment.appointment_date) %></strong></div>
+                    <div><small>Time</small><strong><%= formatTime(appointment.appointment_time) %></strong></div>
+                  </div>
+                </div>
+              <% } %>
+
+              <form action="<%= typeof formAction !== 'undefined' ? formAction : (mode === 'create' ? '/appointments' : '/appointments/' + appointment.appointment_id + '/reschedule') %>" method="POST" class="app-form" data-loading data-loading-label="<%= mode === 'create' ? 'Booking…' : 'Saving…' %>" novalidate>
+                <%- csrfField() %>
+
+                <div data-slot-picker data-exclude="<%= mode === 'create' ? '' : appointment.appointment_id %>">
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <% if (mode === 'create') { %>
+                        <label class="form-label required" for="patient_id">Patient</label>
+                        <select class="form-select <%= errors.patient_id ? 'is-invalid' : '' %>" id="patient_id" name="patient_id" required>
+                          <option value="">Choose a patient…</option>
+                          <% patients.forEach(patient => { %>
+                            <option value="<%= patient.patient_id %>" <%= String(form.patient_id) === String(patient.patient_id) ? 'selected' : '' %>><%= patient.full_name %> · <%= patient.contact_number %></option>
+                          <% }) %>
+                        </select>
+                        <% if (errors.patient_id) { %><div class="invalid-feedback"><%= errors.patient_id %></div><% } %>
+                        <div class="form-text">Not listed? <a href="/patients/new">Register a new patient</a>.</div>
+                      <% } else { %>
+                        <label class="form-label">Patient</label>
+                        <input type="text" class="form-control" value="<%= appointment.patient_name %>" disabled>
+                        <input type="hidden" name="patient_id" value="<%= form.patient_id %>">
+                      <% } %>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label required" for="doctor_id">Doctor</label>
+                      <% if (mode === 'create') { %>
+                        <select class="form-select <%= errors.doctor_id ? 'is-invalid' : '' %>" id="doctor_id" name="doctor_id" data-doctor-select required>
+                          <option value="">Choose a doctor…</option>
+                          <% doctors.forEach(doctor => { %>
+                            <option value="<%= doctor.doctor_id %>" <%= String(form.doctor_id) === String(doctor.doctor_id) ? 'selected' : '' %>><%= doctor.full_name %> — <%= doctor.specialization %> (<%= formatMoney(doctor.consultation_fee) %>)</option>
+                          <% }) %>
+                        </select>
+                        <% if (errors.doctor_id) { %><div class="invalid-feedback"><%= errors.doctor_id %></div><% } %>
+                      <% } else { %>
+                        <select class="form-select" id="doctor_id" data-doctor-select disabled>
+                          <% doctors.forEach(doctor => { %>
+                            <option value="<%= doctor.doctor_id %>" selected><%= doctor.full_name %> — <%= doctor.specialization %></option>
+                          <% }) %>
+                        </select>
+                        <input type="hidden" name="doctor_id" value="<%= form.doctor_id %>">
+                        <div class="form-text">The doctor cannot be changed during a reschedule.</div>
+                      <% } %>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label required" for="appointment_date">Date</label>
+                      <input type="date" class="form-control <%= errors.appointment_date ? 'is-invalid' : '' %>" id="appointment_date" name="appointment_date" value="<%= form.appointment_date %>" min="<%= today %>" max="<%= maxDate %>" data-date-input required>
+                      <% if (errors.appointment_date) { %><div class="invalid-feedback"><%= errors.appointment_date %></div><% } %>
+                    </div>
+                    <div class="col-md-7">
+                      <label class="form-label" for="reason">Reason for visit</label>
+                      <input type="text" class="form-control" id="reason" name="reason" value="<%= form.reason || '' %>" maxlength="500" placeholder="Brief note (optional)">
+                    </div>
+                  </div>
+
+                  <div class="form-section-title"><i class="bi bi-clock-history"></i> Available times</div>
+                  <div class="slot-meta" data-slot-meta></div>
+                  <div class="slot-picker" data-slot-list>
+                    <span class="slot-empty">Choose a doctor and a date to see available times.</span>
+                  </div>
+                  <div class="slot-meta mt-2" data-slot-text hidden></div>
+                  <input type="hidden" name="appointment_time" value="<%= form.appointment_time || '' %>" data-time-input>
+                  <% if (errors.appointment_time) { %><div class="text-danger small mt-1"><%= errors.appointment_time %></div><% } %>
+                  <div data-slot-alternatives></div>
+                </div>
+
+                <% if (alternatives && alternatives.length) { %>
+                  <div class="soft-panel mt-3">
+                    <div class="soft-panel-head"><i class="bi bi-stars"></i><strong>Nearest available slots</strong></div>
+                    <div class="d-flex flex-wrap gap-2">
+                      <% alternatives.forEach(alt => { %>
+                        <% if (mode === 'create') { %>
+                          <a class="slot-btn" href="/appointments/new?doctorId=<%= form.doctor_id %>&date=<%= alt.date %>&time=<%= alt.time %>"><%= alt.label %></a>
+                        <% } else { %>
+                          <span class="slot-btn"><%= alt.label %></span>
+                        <% } %>
+                      <% }) %>
+                    </div>
+                  </div>
+                <% } %>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary"><i class="bi <%= mode === 'create' ? 'bi-calendar-check' : 'bi-arrow-repeat' %>"></i> <%= mode === 'create' ? 'Confirm booking' : 'Confirm new time' %></button>
+                  <a href="<%= mode === 'create' ? '/appointments' : '/appointments/' + appointment.appointment_id %>" class="btn btn-light">Cancel</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card sticky-col">
+            <div class="card-header app-card-header"><div><h3>Booking rules</h3><p>How NABD keeps the calendar clean.</p></div></div>
+            <div class="card-body">
+              <div class="timeline">
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>30-minute slots</strong>
+                  <p>Only open times inside the doctor’s working hours are offered.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>No double booking</strong>
+                  <p>A doctor and a patient can each hold only one active booking per slot.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot dot-amber"></span>
+                  <strong>Patient notification</strong>
+                  <p>Every booking and reschedule triggers a mock confirmation message.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>Cancelled slots reopen</strong>
+                  <p>Cancelling never deletes the appointment; it releases the slot.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

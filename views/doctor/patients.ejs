@@ -1,0 +1,87 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">My panel</span>
+          <h2>My patients</h2>
+          <p>Everyone who has an appointment with you, with their latest visit context.</p>
+        </div>
+        <a href="/doctor/records" class="btn btn-light"><i class="bi bi-file-medical"></i> My records</a>
+      </div>
+
+      <form method="GET" action="/doctor/patients" class="filter-bar">
+        <div class="form-group grow">
+          <label class="form-label" for="q">Search</label>
+          <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Name, phone or patient ID">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-search"></i> Search</button>
+        <a href="/doctor/patients" class="btn btn-light">Reset</a>
+      </form>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Patient panel</h3><p><%= pager.total %> patient<%= pager.total === 1 ? '' : 's' %> under your care.</p></div>
+          <span class="badge badge-soft-blue"><i class="bi bi-people"></i> <%= doctor.full_name %></span>
+        </div>
+        <div class="card-body">
+          <% if (!patients.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-people"></i></div>
+              <h3>No patients found</h3>
+              <p>Patients appear here after their first appointment with you.</p>
+              <a href="/doctor/appointments" class="btn btn-light btn-sm">View my appointments</a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead>
+                  <tr><th>Patient</th><th>Contact</th><th>Age / Gender</th><th>Visits</th><th>Last visit</th><th>Next visit</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <% patients.forEach(patient => { %>
+                    <tr>
+                      <td>
+                        <div class="cell-person">
+                          <span class="avatar"><%= initials(patient.full_name) %></span>
+                          <div>
+                            <a href="/patients/<%= patient.patient_id %>" class="row-title d-block"><%= patient.full_name %></a>
+                            <span class="row-sub">#<%= patient.patient_id %></span>
+                          </div>
+                        </div>
+                      </td>
+                      <td><%= patient.contact_number %><div class="row-sub"><%= patient.email || 'No email' %></div></td>
+                      <td><%= calculateAge(patient.date_of_birth) %> yrs<div class="row-sub"><%= patient.gender %></div></td>
+                      <td><span class="badge badge-soft-green"><%= patient.visit_count %></span></td>
+                      <td><%= patient.last_visit ? formatDate(patient.last_visit) : '—' %></td>
+                      <td><%= patient.next_visit ? formatDate(patient.next_visit) : '<span class="row-sub">None</span>' %></td>
+                      <td class="text-end">
+                        <div class="table-actions justify-content-end">
+                          <a href="/doctor/patients/<%= patient.patient_id %>/record" class="btn btn-light btn-sm"><i class="bi bi-file-earmark-plus"></i> New record</a>
+                          <a href="/patients/<%= patient.patient_id %>" class="btn btn-light btn-sm">Profile</a>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/doctor/patients' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

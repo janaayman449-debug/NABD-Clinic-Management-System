@@ -1,0 +1,105 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">My schedule</span>
+          <h2>My appointments</h2>
+          <p>Complete visits, send reminders and reschedule patients you are seeing.</p>
+        </div>
+        <a href="/doctor" class="btn btn-light"><i class="bi bi-grid-1x2"></i> My day</a>
+      </div>
+
+      <form method="GET" action="/doctor/appointments" class="filter-bar">
+        <div class="form-group grow">
+          <label class="form-label" for="q">Search</label>
+          <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Patient name, phone or appointment ID">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            <% statuses.forEach(status => { %>
+              <option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= status %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="date">Date</label>
+          <input type="date" class="form-control" id="date" name="date" value="<%= filters.date %>">
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+        <a href="/doctor/appointments?date=<%= today %>" class="btn btn-light">Today</a>
+      </form>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Bookings</h3><p><%= pager.total %> appointment<%= pager.total === 1 ? '' : 's' %> in your list.</p></div>
+          <span class="badge badge-soft-blue"><i class="bi bi-person-badge"></i> <%= doctor.specialization %></span>
+        </div>
+        <div class="card-body">
+          <% if (!appointments.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-calendar2-x"></i></div>
+              <h3>No appointments found</h3>
+              <p>New bookings will appear here automatically.</p>
+              <a href="/doctor/schedule" class="btn btn-light btn-sm">Check my availability</a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead>
+                  <tr><th>When</th><th>Patient</th><th>Reason</th><th>Status</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <% appointments.forEach(appointment => { %>
+                    <tr>
+                      <td class="row-title"><%= formatDate(appointment.appointment_date) %><div class="row-sub"><%= formatTime(appointment.appointment_time) %> · #<%= appointment.appointment_id %></div></td>
+                      <td>
+                        <a href="/patients/<%= appointment.patient_id %>" class="row-title d-block"><%= appointment.patient_name %></a>
+                        <span class="row-sub"><%= appointment.patient_phone %></span>
+                      </td>
+                      <td><%= appointment.reason ? truncate(appointment.reason, 65) : '—' %></td>
+                      <td><span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span></td>
+                      <td class="text-end">
+                        <div class="table-actions justify-content-end">
+                          <% if (['Scheduled', 'Rescheduled'].includes(appointment.status)) { %>
+                            <form action="/doctor/appointments/<%= appointment.appointment_id %>/complete" method="POST" class="m-0" data-confirm="Mark this visit Completed so you can write the medical record." data-confirm-title="Complete this visit?" data-confirm-accept="Yes, complete">
+                              <%- csrfField() %>
+                              <button type="submit" class="btn btn-light btn-sm" title="Complete visit"><i class="bi bi-check2-circle"></i></button>
+                            </form>
+                            <form action="/doctor/appointments/<%= appointment.appointment_id %>/remind" method="POST" class="m-0">
+                              <%- csrfField() %>
+                              <button type="submit" class="btn btn-light btn-sm" title="Send reminder"><i class="bi bi-bell"></i></button>
+                            </form>
+                            <a href="/doctor/appointments/<%= appointment.appointment_id %>/reschedule" class="btn btn-light btn-sm" title="Reschedule"><i class="bi bi-arrow-repeat"></i></a>
+                          <% } else if (appointment.status === 'Completed') { %>
+                            <a href="/records/new?patientId=<%= appointment.patient_id %>&appointmentId=<%= appointment.appointment_id %>" class="btn btn-light btn-sm"><i class="bi bi-file-earmark-plus"></i> Add record</a>
+                          <% } %>
+                          <a href="/patients/<%= appointment.patient_id %>" class="btn btn-light btn-sm">Profile</a>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/doctor/appointments' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

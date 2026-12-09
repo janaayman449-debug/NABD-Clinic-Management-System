@@ -1,0 +1,212 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow"><%= mode === 'create' ? 'New account' : 'Account #' + userRecord.user_id %></span>
+          <h2><%= mode === 'create' ? 'Create a user account' : 'Edit user account' %></h2>
+          <p><%= mode === 'create' ? 'Creating a doctor or patient also creates the linked clinical profile.' : 'Changes to role and status take effect at the next request.' %></p>
+        </div>
+        <a href="/admin/users" class="btn btn-light"><i class="bi bi-arrow-left"></i> User directory</a>
+      </div>
+
+      <form action="<%= mode === 'create' ? '/admin/users' : '/admin/users/' + userRecord.user_id %>" method="POST" class="app-form" data-loading data-loading-label="Saving account…" novalidate>
+        <%- csrfField() %>
+        <div class="row g-4">
+          <div class="col-xl-8">
+            <div class="card app-card mb-4">
+              <div class="card-header app-card-header">
+                <div><h3>Account details</h3><p>Identity, contact and sign-in information.</p></div>
+                <span class="badge badge-soft-blue"><i class="bi bi-person-vcard"></i> Profile</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-3">
+                  <div class="col-md-7">
+                    <label class="form-label required" for="full_name">Full name</label>
+                    <input type="text" class="form-control <%= errors.full_name ? 'is-invalid' : '' %>" id="full_name" name="full_name" value="<%= form.full_name %>" maxlength="100" required>
+                    <% if (errors.full_name) { %><div class="invalid-feedback"><%= errors.full_name %></div><% } %>
+                  </div>
+                  <div class="col-md-5">
+                    <label class="form-label required" for="email">Email address</label>
+                    <input type="email" class="form-control <%= errors.email ? 'is-invalid' : '' %>" id="email" name="email" value="<%= form.email %>" maxlength="120" required>
+                    <% if (errors.email) { %><div class="invalid-feedback"><%= errors.email %></div><% } %>
+                  </div>
+                  <div class="col-md-5">
+                    <label class="form-label" for="phone">Phone</label>
+                    <input type="tel" class="form-control <%= errors.phone ? 'is-invalid' : '' %>" id="phone" name="phone" value="<%= form.phone %>" maxlength="20">
+                    <% if (errors.phone) { %><div class="invalid-feedback"><%= errors.phone %></div><% } %>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label required" for="role">Role</label>
+                    <select class="form-select <%= errors.role ? 'is-invalid' : '' %>" id="role" name="role" data-role-select required>
+                      <% roles.forEach(roleName => { %>
+                        <option value="<%= roleName %>" <%= form.role === roleName ? 'selected' : '' %>><%= roleLabels[roleName] %></option>
+                      <% }) %>
+                    </select>
+                    <% if (errors.role) { %><div class="invalid-feedback"><%= errors.role %></div><% } %>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label" for="is_active">Status</label>
+                    <div class="form-check form-switch mt-2">
+                      <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1" <%= form.is_active ? 'checked' : '' %>>
+                      <label class="form-check-label small" for="is_active">Active account</label>
+                    </div>
+                    <% if (errors.is_active) { %><div class="text-danger small"><%= errors.is_active %></div><% } %>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card app-card mb-4">
+              <div class="card-header app-card-header">
+                <div><h3>Password</h3><p><%= mode === 'create' ? 'Set a strong initial password.' : 'Leave blank to keep the current password.' %></p></div>
+                <span class="badge badge-soft-slate"><i class="bi bi-key"></i> Security</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label <%= mode === 'create' ? 'required' : '' %>" for="password">Password</label>
+                    <div class="password-field">
+                      <input type="password" class="form-control <%= errors.password ? 'is-invalid' : '' %>" id="password" name="password" minlength="8" <%= mode === 'create' ? 'required' : '' %> autocomplete="new-password">
+                      <button type="button" class="password-toggle" data-toggle-password="#password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                      <% if (errors.password) { %><div class="invalid-feedback"><%= errors.password %></div><% } %>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label <%= mode === 'create' ? 'required' : '' %>" for="confirmPassword">Confirm password</label>
+                    <div class="password-field">
+                      <input type="password" class="form-control <%= errors.confirmPassword ? 'is-invalid' : '' %>" id="confirmPassword" name="confirmPassword" minlength="8" <%= mode === 'create' ? 'required' : '' %> autocomplete="new-password">
+                      <button type="button" class="password-toggle" data-toggle-password="#confirmPassword" aria-label="Show password"><i class="bi bi-eye"></i></button>
+                      <% if (errors.confirmPassword) { %><div class="invalid-feedback"><%= errors.confirmPassword %></div><% } %>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-text mt-2">Use at least 8 characters with upper and lower case letters and a number.</div>
+              </div>
+            </div>
+
+            <div class="card app-card mb-4" data-role-group="doctor">
+              <div class="card-header app-card-header">
+                <div><h3>Doctor profile</h3><p>Shown to patients when booking.</p></div>
+                <span class="badge badge-soft-green"><i class="bi bi-person-badge"></i> Clinical</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="specialization">Specialization</label>
+                    <input type="text" class="form-control <%= errors.specialization ? 'is-invalid' : '' %>" id="specialization" name="specialization" value="<%= form.specialization %>" maxlength="100" placeholder="e.g. Cardiology">
+                    <% if (errors.specialization) { %><div class="invalid-feedback"><%= errors.specialization %></div><% } %>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="qualification">Qualification</label>
+                    <input type="text" class="form-control" id="qualification" name="qualification" value="<%= form.qualification %>" maxlength="120" placeholder="e.g. MBBCh, MD">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="consultation_fee">Consultation fee (EGP)</label>
+                    <input type="number" class="form-control <%= errors.consultation_fee ? 'is-invalid' : '' %>" id="consultation_fee" name="consultation_fee" value="<%= form.consultation_fee %>" min="0" step="0.01">
+                    <% if (errors.consultation_fee) { %><div class="invalid-feedback"><%= errors.consultation_fee %></div><% } %>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card app-card" data-role-group="patient">
+              <div class="card-header app-card-header">
+                <div><h3>Patient profile</h3><p>Required for portal access and appointments.</p></div>
+                <span class="badge badge-soft-purple"><i class="bi bi-heart-pulse"></i> Patient</span>
+              </div>
+              <div class="card-body">
+                <div class="row g-3">
+                  <div class="col-md-5">
+                    <label class="form-label" for="date_of_birth">Date of birth</label>
+                    <input type="date" class="form-control <%= errors.date_of_birth ? 'is-invalid' : '' %>" id="date_of_birth" name="date_of_birth" value="<%= form.date_of_birth %>" max="<%= todayISO() %>">
+                    <% if (errors.date_of_birth) { %><div class="invalid-feedback"><%= errors.date_of_birth %></div><% } %>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="form-label" for="gender">Gender</label>
+                    <select class="form-select <%= errors.gender ? 'is-invalid' : '' %>" id="gender" name="gender">
+                      <option value="">Select…</option>
+                      <% genders.forEach(gender => { %>
+                        <option value="<%= gender %>" <%= form.gender === gender ? 'selected' : '' %>><%= gender %></option>
+                      <% }) %>
+                    </select>
+                    <% if (errors.gender) { %><div class="invalid-feedback"><%= errors.gender %></div><% } %>
+                  </div>
+                  <div class="col-md-3">
+                    <label class="form-label" for="contact_number">Contact number</label>
+                    <input type="tel" class="form-control <%= errors.contact_number ? 'is-invalid' : '' %>" id="contact_number" name="contact_number" value="<%= form.contact_number %>" maxlength="20">
+                    <% if (errors.contact_number) { %><div class="invalid-feedback"><%= errors.contact_number %></div><% } %>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="address">Address</label>
+                    <textarea class="form-control" id="address" name="address" rows="2" maxlength="300"><%= form.address %></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-4">
+            <div class="card app-card sticky-col">
+              <div class="card-header app-card-header"><div><h3><%= mode === 'create' ? 'Account checklist' : 'Account history' %></h3><p><%= mode === 'create' ? 'Before you save.' : 'Metadata and safeguards.' %></p></div></div>
+              <div class="card-body">
+                <% if (mode === 'create') { %>
+                  <div class="timeline">
+                    <div class="timeline-item">
+                      <span class="timeline-dot"></span>
+                      <strong>Role determines access</strong>
+                      <p>Patients see only their own portal. Staff access is limited by role.</p>
+                    </div>
+                    <div class="timeline-item">
+                      <span class="timeline-dot"></span>
+                      <strong>Linked profiles</strong>
+                      <p>Doctor accounts get a doctor profile; patient accounts get a patient record.</p>
+                    </div>
+                    <div class="timeline-item">
+                      <span class="timeline-dot dot-amber"></span>
+                      <strong>Strong password required</strong>
+                      <p>The password is hashed with bcrypt and never shown again.</p>
+                    </div>
+                  </div>
+                <% } else { %>
+                  <div class="detail-grid">
+                    <div><small>Account ID</small><strong>#<%= userRecord.user_id %></strong></div>
+                    <div><small>Created</small><strong><%= formatDateTime(userRecord.created_at) %></strong></div>
+                    <div><small>Last login</small><strong><%= userRecord.last_login ? formatDateTime(userRecord.last_login) : 'Never' %></strong></div>
+                    <div><small>Current role</small><strong><span class="role-pill role-<%= userRecord.role %>"><%= roleLabels[userRecord.role] %></span></strong></div>
+                  </div>
+                  <% if (userRecord.user_id === currentUser.user_id) { %>
+                    <div class="alert-strip strip-info mt-3 mb-0"><i class="bi bi-shield-check"></i><span>You cannot remove your own administrator role or deactivate your own account.</span></div>
+                  <% } %>
+                <% } %>
+
+                <div class="divider"></div>
+                <div class="security-note">
+                  <i class="bi bi-lock"></i>
+                  <div>
+                    <strong>Access is audited</strong>
+                    <p>Account creation, role changes and activation changes are written to the activity log.</p>
+                  </div>
+                </div>
+
+                <div class="form-actions mt-4">
+                  <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> <%= mode === 'create' ? 'Create account' : 'Save account' %></button>
+                  <a href="/admin/users" class="btn btn-light w-100">Cancel</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

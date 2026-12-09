@@ -1,0 +1,206 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Clinical note</span>
+          <h2>New medical record</h2>
+          <p>Record the diagnosis, treatment plan and any prescriptions from this visit.</p>
+        </div>
+        <a href="/records" class="btn btn-light"><i class="bi bi-arrow-left"></i> All records</a>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Visit documentation</h3><p>Fields marked with an asterisk are required.</p></div>
+              <span class="badge badge-soft-purple"><i class="bi bi-file-medical"></i> Clinical</span>
+            </div>
+            <div class="card-body">
+              <% if (formError) { %>
+                <div class="alert alert-danger app-alert" role="alert">
+                  <i class="bi bi-exclamation-octagon-fill"></i><span><%= formError %></span>
+                </div>
+              <% } %>
+
+              <form action="/records?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" class="app-form" data-loading data-loading-label="Saving record…" novalidate>
+                <%- csrfField() %>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label required" for="patient_id">Patient</label>
+                    <select class="form-select <%= errors.patient_id ? 'is-invalid' : '' %>" id="patient_id" name="patient_id" required>
+                      <option value="">Choose a patient…</option>
+                      <% patients.forEach(patient => { %>
+                        <option value="<%= patient.patient_id %>" <%= String(form.patient_id) === String(patient.patient_id) ? 'selected' : '' %>><%= patient.full_name %> · <%= patient.contact_number %></option>
+                      <% }) %>
+                    </select>
+                    <% if (errors.patient_id) { %><div class="invalid-feedback"><%= errors.patient_id %></div><% } %>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="appointment_id">Linked appointment ID</label>
+                    <input type="number" class="form-control <%= errors.appointment_id ? 'is-invalid' : '' %>" id="appointment_id" name="appointment_id" value="<%= form.appointment_id %>" min="1" placeholder="Optional">
+                    <% if (errors.appointment_id) { %><div class="invalid-feedback"><%= errors.appointment_id %></div><% } %>
+                    <div class="form-text">Leave blank if this note is not tied to a specific booking.</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label">Doctor</label>
+                    <% if (isAdmin) { %>
+                      <select class="form-select <%= errors.doctor_id ? 'is-invalid' : '' %>" name="doctor_id">
+                        <option value="">Unassigned</option>
+                        <% doctors.forEach(doctor => { %>
+                          <option value="<%= doctor.doctor_id %>" <%= String(form.doctor_id) === String(doctor.doctor_id) ? 'selected' : '' %>><%= doctor.full_name %> — <%= doctor.specialization %></option>
+                        <% }) %>
+                      </select>
+                      <% if (errors.doctor_id) { %><div class="invalid-feedback"><%= errors.doctor_id %></div><% } %>
+                    <% } else { %>
+                      <input type="text" class="form-control" value="<%= typeof currentDoctor !== 'undefined' && currentDoctor ? currentDoctor.full_name : 'Signed in doctor' %>" disabled>
+                      <input type="hidden" name="doctor_id" value="<%= form.doctor_id %>">
+                    <% } %>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="attachment">Attachment</label>
+                    <input type="file" class="form-control <%= errors.attachment ? 'is-invalid' : '' %>" id="attachment" name="attachment" accept=".pdf,.jpg,.jpeg,.png">
+                    <% if (errors.attachment) { %><div class="invalid-feedback"><%= errors.attachment %></div><% } %>
+                    <div class="form-text">PDF, JPG or PNG · maximum 5 MB.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label required" for="diagnosis">Diagnosis</label>
+                    <textarea class="form-control <%= errors.diagnosis ? 'is-invalid' : '' %>" id="diagnosis" name="diagnosis" rows="4" maxlength="4000" required placeholder="Assessment, findings and diagnosis…"><%= form.diagnosis %></textarea>
+                    <% if (errors.diagnosis) { %><div class="invalid-feedback"><%= errors.diagnosis %></div><% } %>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="treatment_notes">Treatment notes</label>
+                    <textarea class="form-control <%= errors.treatment_notes ? 'is-invalid' : '' %>" id="treatment_notes" name="treatment_notes" rows="4" maxlength="8000" placeholder="Plan, advice and follow-up…"><%= form.treatment_notes %></textarea>
+                    <% if (errors.treatment_notes) { %><div class="invalid-feedback"><%= errors.treatment_notes %></div><% } %>
+                  </div>
+                </div>
+
+                <div class="form-section-title"><i class="bi bi-capsule"></i> Prescriptions</div>
+                <% if (errors.prescriptions) { %>
+                  <div class="alert alert-danger app-alert" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><span><%= errors.prescriptions %></span></div>
+                <% } %>
+                <div data-rx-list>
+                  <% (prescriptions && prescriptions.length ? prescriptions : [{ medication: '', dosage: '', duration: '', instructions: '' }]).forEach((rx, index) => { %>
+                    <div class="prescription-row mb-2" data-rx-row>
+                      <div>
+                        <label class="form-label small mb-1">Medication</label>
+                        <input type="text" class="form-control" name="medication" value="<%= rx.medication || '' %>" maxlength="120" placeholder="e.g. Amoxicillin">
+                      </div>
+                      <div>
+                        <label class="form-label small mb-1">Dosage</label>
+                        <input type="text" class="form-control" name="dosage" value="<%= rx.dosage || '' %>" maxlength="80" placeholder="e.g. 500 mg">
+                      </div>
+                      <div>
+                        <label class="form-label small mb-1">Duration</label>
+                        <input type="text" class="form-control" name="duration" value="<%= rx.duration || '' %>" maxlength="80" placeholder="e.g. 7 days">
+                      </div>
+                      <div>
+                        <label class="form-label small mb-1">Instructions</label>
+                        <input type="text" class="form-control" name="instructions" value="<%= rx.instructions || '' %>" maxlength="200" placeholder="e.g. After meals">
+                      </div>
+                      <button type="button" class="btn btn-light btn-sm" data-rx-remove title="Remove prescription"><i class="bi bi-trash"></i></button>
+                    </div>
+                  <% }) %>
+                </div>
+                <button type="button" class="btn btn-light btn-sm" data-add-rx><i class="bi bi-plus-circle"></i> Add another medication</button>
+                <div class="form-text mt-1">Leave a row blank to skip it. Prescriptions need a medication, dosage and duration.</div>
+
+                <div class="form-actions mt-4">
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save medical record</button>
+                  <a href="/records" class="btn btn-light">Cancel</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card sticky-col">
+            <div class="card-header app-card-header"><div><h3>Clinical safeguards</h3><p>How history stays trustworthy.</p></div></div>
+            <div class="card-body">
+              <div class="timeline">
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>Recent edits save directly</strong>
+                  <p>You can correct a record within 24 hours of creating it.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot dot-amber"></span>
+                  <strong>Older history needs approval</strong>
+                  <p>Edits to records older than 24 hours go to an administrator.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot dot-slate"></span>
+                  <strong>Archive, never delete</strong>
+                  <p>Records are archived so the full history remains available.</p>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <div class="security-note">
+                <i class="bi bi-shield-lock"></i>
+                <div>
+                  <strong>Attachments are private</strong>
+                  <p>Files are stored outside the public web root and only served to authorised users.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+<template id="rx-template">
+  <div class="prescription-row mb-2" data-rx-row>
+    <div>
+      <label class="form-label small mb-1">Medication</label>
+      <input type="text" class="form-control" name="medication" maxlength="120" placeholder="e.g. Amoxicillin">
+    </div>
+    <div>
+      <label class="form-label small mb-1">Dosage</label>
+      <input type="text" class="form-control" name="dosage" maxlength="80" placeholder="e.g. 500 mg">
+    </div>
+    <div>
+      <label class="form-label small mb-1">Duration</label>
+      <input type="text" class="form-control" name="duration" maxlength="80" placeholder="e.g. 7 days">
+    </div>
+    <div>
+      <label class="form-label small mb-1">Instructions</label>
+      <input type="text" class="form-control" name="instructions" maxlength="200" placeholder="e.g. After meals">
+    </div>
+    <button type="button" class="btn btn-light btn-sm" data-rx-remove title="Remove prescription"><i class="bi bi-trash"></i></button>
+  </div>
+</template>
+<script>
+  (function () {
+    var list = document.querySelector('[data-rx-list]');
+    var add = document.querySelector('[data-add-rx]');
+    var template = document.getElementById('rx-template');
+    if (!list || !add || !template) return;
+    add.addEventListener('click', function () {
+      list.appendChild(template.content.cloneNode(true));
+      var inputs = list.querySelectorAll('[data-rx-row]:last-child input');
+      if (inputs.length) inputs[0].focus();
+    });
+    list.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-rx-remove]');
+      if (!button) return;
+      var rows = list.querySelectorAll('[data-rx-row]');
+      if (rows.length === 1) {
+        rows[0].querySelectorAll('input').forEach(function (input) { input.value = ''; });
+        return;
+      }
+      button.closest('[data-rx-row]').remove();
+    });
+  })();
+</script>
+</body>
+</html>

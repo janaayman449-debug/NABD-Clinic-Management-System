@@ -1,0 +1,110 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Invoice adjustment</span>
+          <h2>Adjust <%= invoice.invoice_number %></h2>
+          <p>Change the discount, insurance coverage or billing note. Totals recalculate from the consultation fee.</p>
+        </div>
+        <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> Invoice</a>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Adjustment details</h3><p><%= invoice.patient_name %> · <%= formatDate(invoice.appointment_date) %></p></div>
+              <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span>
+            </div>
+            <div class="card-body">
+              <% if (message && !errors.form && !errors.discount_amount) { %>
+                <div class="alert alert-danger app-alert" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><span><%= message %></span></div>
+              <% } %>
+              <% if (errors.form) { %>
+                <div class="alert alert-danger app-alert" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><span><%= errors.form %></span></div>
+              <% } %>
+
+              <div class="alert-strip strip-info mb-4">
+                <i class="bi bi-info-circle"></i>
+                <span>Adjusting an invoice does not change any payments already received. The balance is recalculated against the new payable amount.</span>
+              </div>
+
+              <form action="/billing/invoices/<%= invoice.invoice_id %>/adjust" method="POST" class="app-form" data-invoice-calculator data-total="<%= invoice.total_amount %>" data-loading data-loading-label="Saving adjustments…" novalidate>
+                <%- csrfField() %>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label" for="discount_amount">Discount amount (EGP)</label>
+                    <input type="number" class="form-control <%= errors.discount_amount ? 'is-invalid' : '' %>" id="discount_amount" name="discount_amount" value="<%= form.discount_amount %>" min="0" step="0.01">
+                    <% if (errors.discount_amount) { %><div class="invalid-feedback"><%= errors.discount_amount %></div><% } %>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="insurance_id">Insurance policy</label>
+                    <select class="form-select" id="insurance_id" name="insurance_id">
+                      <option value="" data-coverage="0">No insurance (self-pay)</option>
+                      <% policies.forEach(policy => { %>
+                        <option value="<%= policy.insurance_id %>" data-coverage="<%= policy.coverage_percentage %>" <%= String(form.insurance_id) === String(policy.insurance_id) ? 'selected' : '' %>>
+                          <%= policy.provider_name %> · <%= policy.coverage_percentage %>%<%= policy.is_active ? '' : ' (inactive)' %>
+                        </option>
+                      <% }) %>
+                    </select>
+                    <div class="form-text">Inactive policies are still listed so historical invoices can keep their terms.</div>
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label" for="notes">Billing notes</label>
+                    <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="500"><%= form.notes %></textarea>
+                  </div>
+                </div>
+
+                <div class="form-section-title"><i class="bi bi-calculator"></i> Recalculated total</div>
+                <div class="receipt-totals" data-calc-output></div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save adjustment</button>
+                  <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light">Cancel</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card mb-4">
+            <div class="card-header app-card-header"><div><h3>Current totals</h3><p>Before adjustment.</p></div></div>
+            <div class="card-body">
+              <div class="detail-grid">
+                <div><small>Consultation</small><strong><%= formatMoney(invoice.total_amount) %></strong></div>
+                <div><small>Discount</small><strong><%= formatMoney(invoice.discount_amount) %></strong></div>
+                <div><small>Insurance</small><strong><%= formatMoney(invoice.insurance_amount) %></strong></div>
+                <div><small>Payable</small><strong><%= formatMoney(invoice.payable_amount) %></strong></div>
+                <div><small>Paid</small><strong><%= formatMoney(invoice.paid_amount) %></strong></div>
+                <div><small>Balance</small><strong><%= formatMoney(invoice.balance) %></strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="security-note">
+                <i class="bi bi-shield-check"></i>
+                <div>
+                  <strong>Adjustment rules</strong>
+                  <p>Discounts cannot be negative. If payments already exceed the new payable amount, the adjustment is rejected to keep the ledger consistent.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

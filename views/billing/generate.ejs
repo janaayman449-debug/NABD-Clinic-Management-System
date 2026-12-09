@@ -1,0 +1,191 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Billing workflow</span>
+          <h2>Generate an invoice</h2>
+          <p>Only completed appointments without an invoice are listed. One invoice per appointment.</p>
+        </div>
+        <a href="/billing/invoices" class="btn btn-light"><i class="bi bi-arrow-left"></i> Invoices</a>
+      </div>
+
+      <% if (message) { %>
+        <div class="alert alert-danger app-alert" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><span><%= message %></span></div>
+      <% } %>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card mb-4">
+            <div class="card-header app-card-header">
+              <div><h3>1. Choose a completed visit</h3><p>Unbilled completed appointments appear here.</p></div>
+              <span class="badge badge-soft-amber"><%= appointments.length %> ready to bill</span>
+            </div>
+            <div class="card-body">
+              <% if (!appointments.length) { %>
+                <div class="empty-state py-4">
+                  <div class="empty-icon" style="width:54px;height:54px;font-size:1.15rem;"><i class="bi bi-calendar2-check"></i></div>
+                  <h3>No visits waiting for an invoice</h3>
+                  <p class="mb-0">Mark an appointment as Completed first. Invoicing is disabled until then.</p>
+                </div>
+              <% } else { %>
+                <form method="GET" action="/billing/invoices/generate" class="d-flex flex-column flex-md-row gap-2 align-items-md-end">
+                  <div class="flex-grow-1">
+                    <label class="form-label" for="appointmentId">Completed appointment</label>
+                    <select class="form-select" id="appointmentId" name="appointmentId" required>
+                      <option value="">Choose an appointment…</option>
+                      <% appointments.forEach(appointment => { %>
+                        <option value="<%= appointment.appointment_id %>" <%= selected && selected.appointment_id === appointment.appointment_id ? 'selected' : '' %>>
+                          #<%= appointment.appointment_id %> · <%= appointment.patient_name %> · <%= formatDate(appointment.appointment_date) %> · <%= appointment.doctor_name %>
+                        </option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-arrow-right-circle"></i> Load visit</button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+
+          <% if (selected) { %>
+            <div class="card app-card mb-4">
+              <div class="card-header app-card-header">
+                <div><h3>2. Review the visit</h3><p>Invoice totals are based on the doctor’s consultation fee.</p></div>
+                <span class="badge badge-soft-green"><%= selected.status %></span>
+              </div>
+              <div class="card-body">
+                <div class="detail-grid mb-3">
+                  <div><small>Patient</small><strong><a href="/patients/<%= selected.patient_id %>"><%= selected.patient_name %></a></strong></div>
+                  <div><small>Doctor</small><strong><%= selected.doctor_name %></strong></div>
+                  <div><small>Visit date</small><strong><%= formatDateLong(selected.appointment_date) %></strong></div>
+                  <div><small>Visit time</small><strong><%= formatTime(selected.appointment_time) %></strong></div>
+                  <div><small>Consultation fee</small><strong><%= formatMoney(selected.consultation_fee) %></strong></div>
+                  <div><small>Appointment</small><strong>#<%= selected.appointment_id %></strong></div>
+                </div>
+                <div class="soft-panel mb-0">
+                  <div class="soft-panel-head"><i class="bi bi-chat-left-text"></i><strong>Reason for visit</strong></div>
+                  <p class="mb-0 small"><%= selected.reason || 'No reason was recorded.' %></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="card app-card">
+              <div class="card-header app-card-header">
+                <div><h3>3. Discounts &amp; insurance</h3><p>Optional adjustments before the invoice is issued.</p></div>
+                <span class="badge badge-soft-purple"><i class="bi bi-calculator"></i> Live total</span>
+              </div>
+              <div class="card-body">
+                <form action="/billing/invoices" method="POST" class="app-form" data-invoice-calculator data-total="<%= selected.consultation_fee %>" data-loading data-loading-label="Generating…" novalidate>
+                  <%- csrfField() %>
+                  <input type="hidden" name="appointment_id" value="<%= selected.appointment_id %>">
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label" for="discount_amount">Discount amount (EGP)</label>
+                      <input type="number" class="form-control <%= errors.discount_amount ? 'is-invalid' : '' %>" id="discount_amount" name="discount_amount" value="<%= form.discount_amount %>" min="0" step="0.01">
+                      <% if (errors.discount_amount) { %><div class="invalid-feedback"><%= errors.discount_amount %></div><% } %>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="insurance_id">Insurance policy</label>
+                      <select class="form-select <%= errors.insurance_id ? 'is-invalid' : '' %>" id="insurance_id" name="insurance_id">
+                        <option value="" data-coverage="0">No insurance (self-pay)</option>
+                        <% selectedInsurance.forEach(policy => { %>
+                          <option value="<%= policy.insurance_id %>" data-coverage="<%= policy.coverage_percentage %>" <%= String(form.insurance_id) === String(policy.insurance_id) ? 'selected' : '' %>>
+                            <%= policy.provider_name %> · <%= policy.coverage_percentage %>%<%= policy.is_active ? '' : ' (inactive)' %>
+                          </option>
+                        <% }) %>
+                      </select>
+                      <% if (errors.insurance_id) { %><div class="invalid-feedback"><%= errors.insurance_id %></div><% } %>
+                      <% if (!selectedInsurance.length) { %><div class="form-text">No insurance policies are on file for this patient. <a href="/patients/<%= selected.patient_id %>/edit#insurance">Add a policy</a>.</div><% } %>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label" for="notes">Billing notes</label>
+                      <textarea class="form-control" id="notes" name="notes" rows="2" maxlength="500" placeholder="Optional note printed on the invoice"><%= form.notes %></textarea>
+                    </div>
+                  </div>
+
+                  <div class="form-section-title"><i class="bi bi-calculator"></i> Calculated total</div>
+                  <div class="receipt-totals" data-calc-output></div>
+
+                  <% if (errors.form) { %><div class="text-danger small mt-2"><%= errors.form %></div><% } %>
+
+                  <div class="form-actions">
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-receipt"></i> Generate invoice</button>
+                    <a href="/billing/invoices/generate" class="btn btn-light">Choose another visit</a>
+                  </div>
+                </form>
+              </div>
+            </div>
+          <% } else if (appointments.length) { %>
+            <div class="card app-card">
+              <div class="card-header app-card-header"><div><h3>Ready to bill</h3><p>Select any visit to prepare its invoice.</p></div></div>
+              <div class="card-body">
+                <div class="list-stack">
+                  <% appointments.slice(0, 12).forEach(appointment => { %>
+                    <div class="list-row">
+                      <div class="appointment-date-box">
+                        <span class="day"><%= String(new Date(appointment.appointment_date + 'T00:00:00').getDate()).padStart(2, '0') %></span>
+                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }) %></span>
+                      </div>
+                      <div class="list-row-body">
+                        <strong><%= appointment.patient_name %></strong>
+                        <small><%= appointment.doctor_name %> · <%= formatTime(appointment.appointment_time) %> · <%= formatMoney(appointment.consultation_fee) %></small>
+                      </div>
+                      <a href="/billing/invoices/generate?appointmentId=<%= appointment.appointment_id %>" class="btn btn-light btn-sm">Prepare invoice</a>
+                    </div>
+                  <% }) %>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card sticky-col">
+            <div class="card-header app-card-header"><div><h3>Billing rules</h3><p>Built into the workflow.</p></div></div>
+            <div class="card-body">
+              <div class="timeline">
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>Completed visits only</strong>
+                  <p>Scheduled or cancelled appointments can never be invoiced.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>One invoice per visit</strong>
+                  <p>The database enforces a unique appointment link on invoices.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot dot-amber"></span>
+                  <strong>Discount, then insurance</strong>
+                  <p>Insurance coverage is calculated on the discounted amount.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>Partial payments allowed</strong>
+                  <p>Each payment updates the invoice status automatically.</p>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <div class="security-note">
+                <i class="bi bi-lock"></i>
+                <div>
+                  <strong>Financial audit trail</strong>
+                  <p>Invoice generation, adjustments and payments are all logged.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

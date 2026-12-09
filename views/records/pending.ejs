@@ -1,0 +1,169 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Clinical governance</span>
+          <h2>Record change approvals</h2>
+          <p>Edits to medical history older than 24 hours must be reviewed here. The original record is preserved until you approve.</p>
+        </div>
+        <a href="/records" class="btn btn-light"><i class="bi bi-arrow-left"></i> Medical records</a>
+      </div>
+
+      <div class="stat-grid mb-4">
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-amber"><i class="bi bi-hourglass-split"></i></div></div>
+          <div class="stat-label">Awaiting review</div>
+          <div class="stat-value"><%= pending.length %></div>
+          <span class="stat-trend">Doctor requests pending</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-shield-check"></i></div></div>
+          <div class="stat-label">All requests</div>
+          <div class="stat-value"><%= pager.total %></div>
+          <span class="stat-trend">Pending, approved and rejected</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-clock-history"></i></div></div>
+          <div class="stat-label">Review rule</div>
+          <div class="stat-value" style="font-size:1.1rem;">24 hours</div>
+          <span class="stat-trend">Newer edits save directly</span>
+        </div>
+      </div>
+
+      <% if (pending.length) { %>
+        <div class="card app-card mb-4">
+          <div class="card-header app-card-header">
+            <div><h3>Pending queue</h3><p>Compare the original history with the proposed change.</p></div>
+            <span class="badge badge-soft-amber"><%= pending.length %> waiting</span>
+          </div>
+          <div class="card-body">
+            <div class="d-flex flex-column gap-3">
+              <% pending.forEach(request => { %>
+                <div class="soft-panel mb-0">
+                  <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
+                    <div>
+                      <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <strong>Request #<%= request.request_id %></strong>
+                        <span class="badge badge-soft-amber"><%= request.status %></span>
+                      </div>
+                      <div class="row-sub">
+                        <a href="/records/<%= request.record_id %>"><%= request.patient_name %></a>
+                        · submitted by <%= request.requested_by_name %>
+                        · <%= formatDateTime(request.created_at) %>
+                      </div>
+                    </div>
+                    <a href="/records/<%= request.record_id %>" class="btn btn-light btn-sm"><i class="bi bi-eye"></i> Open record</a>
+                  </div>
+
+                  <div class="row g-3">
+                    <div class="col-lg-6">
+                      <div class="review-panel">
+                        <span class="review-label"><i class="bi bi-lock"></i> Current history</span>
+                        <strong class="d-block small mb-1">Diagnosis</strong>
+                        <p class="mb-2"><%= request.current_diagnosis %></p>
+                        <strong class="d-block small mb-1">Treatment notes</strong>
+                        <p class="mb-0"><%= request.current_treatment_notes || 'No treatment notes recorded.' %></p>
+                      </div>
+                    </div>
+                    <div class="col-lg-6">
+                      <div class="review-panel review-panel-proposed">
+                        <span class="review-label"><i class="bi bi-pencil-square"></i> Proposed change</span>
+                        <strong class="d-block small mb-1">Diagnosis</strong>
+                        <p class="mb-2"><%= request.proposed_diagnosis %></p>
+                        <strong class="d-block small mb-1">Treatment notes</strong>
+                        <p class="mb-0"><%= request.proposed_treatment_notes || 'No treatment notes proposed.' %></p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="row g-3 mt-1 align-items-end">
+                    <div class="col-lg-6">
+                      <form action="/records/pending/<%= request.request_id %>/approve" method="POST" class="m-0" data-confirm="The proposed diagnosis and notes will replace the current record. The change is written to the activity log." data-confirm-title="Approve this change?" data-confirm-accept="Yes, approve">
+                        <%- csrfField() %>
+                        <label class="form-label small" for="review-approve-<%= request.request_id %>">Review note (optional)</label>
+                        <div class="d-flex gap-2">
+                          <input type="text" class="form-control" id="review-approve-<%= request.request_id %>" name="review_notes" maxlength="500" placeholder="Why is this change approved?">
+                          <button type="submit" class="btn btn-primary text-nowrap"><i class="bi bi-check2-circle"></i> Approve</button>
+                        </div>
+                      </form>
+                    </div>
+                    <div class="col-lg-6">
+                      <form action="/records/pending/<%= request.request_id %>/reject" method="POST" class="m-0" data-confirm="The proposed change is discarded and the original record stays exactly as it is." data-confirm-title="Reject this change?" data-confirm-danger="1" data-confirm-accept="Yes, reject">
+                        <%- csrfField() %>
+                        <label class="form-label small" for="review-reject-<%= request.request_id %>">Reason for rejection (optional)</label>
+                        <div class="d-flex gap-2">
+                          <input type="text" class="form-control" id="review-reject-<%= request.request_id %>" name="review_notes" maxlength="500" placeholder="Explain the decision">
+                          <button type="submit" class="btn btn-outline-danger text-nowrap"><i class="bi bi-x-circle"></i> Reject</button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        </div>
+      <% } else { %>
+        <div class="card app-card mb-4">
+          <div class="card-body">
+            <div class="empty-state py-4">
+              <div class="empty-icon"><i class="bi bi-clipboard-check"></i></div>
+              <h3>No changes waiting</h3>
+              <p class="mb-0">Every edit request has been reviewed. New requests will appear here automatically.</p>
+            </div>
+          </div>
+        </div>
+      <% } %>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Request history</h3><p>Full audit trail of record change decisions.</p></div>
+          <form method="GET" action="/records/pending" class="d-flex gap-2">
+            <select class="form-select form-select-sm" name="status" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option value="Pending" <%= filters.status === 'Pending' ? 'selected' : '' %>>Pending</option>
+              <option value="Approved" <%= filters.status === 'Approved' ? 'selected' : '' %>>Approved</option>
+              <option value="Rejected" <%= filters.status === 'Rejected' ? 'selected' : '' %>>Rejected</option>
+            </select>
+            <button type="submit" class="btn btn-light btn-sm text-nowrap"><i class="bi bi-funnel"></i> Filter</button>
+          </form>
+        </div>
+        <div class="card-body">
+          <% if (!requests.length) { %>
+            <p class="text-muted small mb-0">No change requests match this filter.</p>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead><tr><th>Request</th><th>Patient</th><th>Requested by</th><th>Submitted</th><th>Reviewed by</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                <tbody>
+                  <% requests.forEach(request => { %>
+                    <tr>
+                      <td class="row-title">#<%= request.request_id %><div class="row-sub">Record #<%= request.record_id %></div></td>
+                      <td><a href="/records/<%= request.record_id %>" class="row-title d-block"><%= request.patient_name %></a></td>
+                      <td><%= request.requested_by_name %></td>
+                      <td><%= formatDateTime(request.created_at) %></td>
+                      <td><%= request.reviewed_by_name || '—' %><% if (request.reviewed_at) { %><div class="row-sub"><%= formatDateTime(request.reviewed_at) %></div><% } %></td>
+                      <td><span class="badge <%= statusBadgeClass(request.status) %>"><%= request.status %></span></td>
+                      <td class="text-end"><a href="/records/<%= request.record_id %>" class="btn btn-light btn-sm">Open record</a></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/records/pending' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

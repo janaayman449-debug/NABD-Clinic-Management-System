@@ -1,0 +1,61 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Audit trail</span>
+          <h2>Activity log</h2>
+          <p>Every account, appointment, clinical and billing action is recorded in order of occurrence.</p>
+        </div>
+        <a href="/admin" class="btn btn-light"><i class="bi bi-arrow-left"></i> Overview</a>
+      </div>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Recorded events</h3><p><%= pager.total %> event<%= pager.total === 1 ? '' : 's' %> in the audit trail.</p></div>
+          <span class="badge badge-soft-slate"><i class="bi bi-list-check"></i> Newest first</span>
+        </div>
+        <div class="card-body">
+          <% if (!logs.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-list-check"></i></div>
+              <h3>No activity recorded</h3>
+              <p class="mb-0">Actions performed in the system will appear here.</p>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Description</th><th>IP address</th></tr></thead>
+                <tbody>
+                  <% logs.forEach(log => { %>
+                    <tr>
+                      <td class="row-title"><%= formatDateTime(log.created_at) %><div class="row-sub">#<%= log.log_id %></div></td>
+                      <td>
+                        <span class="row-title d-block"><%= log.user_name || 'System' %></span>
+                        <% if (log.user_role) { %><span class="row-sub"><%= roleLabels[log.user_role] || log.user_role %></span><% } %>
+                      </td>
+                      <td><span class="badge badge-soft-blue"><%= log.action %></span></td>
+                      <td><%= log.entity_type || '—' %><% if (log.entity_id) { %><div class="row-sub">#<%= log.entity_id %></div><% } %></td>
+                      <td><%= log.description || '—' %></td>
+                      <td class="row-sub"><%= log.ip_address || '—' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/admin/activity' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

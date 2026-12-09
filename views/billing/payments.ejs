@@ -1,0 +1,123 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Cash flow</span>
+          <h2>Payments</h2>
+          <p>Every recorded transaction across cash, card and insurance methods.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/billing/invoices/generate" class="btn btn-primary"><i class="bi bi-receipt"></i> Generate invoice</a>
+          <a href="/billing/invoices" class="btn btn-light"><i class="bi bi-receipt-cutoff"></i> Invoices</a>
+        </div>
+      </div>
+
+      <div class="stat-grid mb-4">
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-wallet2"></i></div></div>
+          <div class="stat-label">Total collected</div>
+          <div class="stat-value"><%= formatMoney(totalRevenue) %></div>
+          <span class="stat-trend">All completed payments</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-calendar-day"></i></div></div>
+          <div class="stat-label">Today</div>
+          <div class="stat-value"><%= formatMoney(todayRevenue) %></div>
+          <span class="stat-trend">Since midnight</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-list-check"></i></div></div>
+          <div class="stat-label">Transactions</div>
+          <div class="stat-value"><%= pager.total %></div>
+          <span class="stat-trend">Matching current filters</span>
+        </div>
+      </div>
+
+      <form method="GET" action="/billing/payments" class="filter-bar">
+        <div class="form-group grow">
+          <label class="form-label" for="q">Search</label>
+          <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Invoice number, patient or transaction ID">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="method">Method</label>
+          <select class="form-select" id="method" name="method">
+            <option value="">All methods</option>
+            <% methods.forEach(method => { %>
+              <option value="<%= method %>" <%= filters.method === method ? 'selected' : '' %>><%= method %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            <% ['Completed', 'Failed', 'Refunded'].forEach(status => { %>
+              <option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= status %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="from">From</label>
+          <input type="date" class="form-control" id="from" name="from" value="<%= filters.from %>">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="to">To</label>
+          <input type="date" class="form-control" id="to" name="to" value="<%= filters.to %>">
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+        <a href="/billing/payments" class="btn btn-light">Reset</a>
+      </form>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Payment ledger</h3><p>Newest transactions first.</p></div>
+          <span class="badge badge-soft-green"><i class="bi bi-shield-check"></i> Audited</span>
+        </div>
+        <div class="card-body">
+          <% if (!payments.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-credit-card"></i></div>
+              <h3>No payments found</h3>
+              <p>Try different filters, or record a payment from an unpaid invoice.</p>
+              <a href="/billing/invoices?status=Pending" class="btn btn-light btn-sm">View pending invoices</a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead><tr><th>Date</th><th>Invoice</th><th>Patient</th><th>Method</th><th>Reference</th><th>Amount</th><th>Status</th><th class="text-end">Receipt</th></tr></thead>
+                <tbody>
+                  <% payments.forEach(payment => { %>
+                    <tr>
+                      <td class="row-title"><%= formatDate(payment.payment_date) %><div class="row-sub"><%= formatTime(new Date(payment.payment_date).toTimeString().slice(0, 5)) %></div></td>
+                      <td><a href="/billing/invoices/<%= payment.invoice_id %>" class="row-title d-block"><%= payment.invoice_number %></a></td>
+                      <td><a href="/billing/invoices/<%= payment.invoice_id %>" class="row-title d-block"><%= payment.patient_name %></a><span class="row-sub"><%= payment.patient_phone %></span></td>
+                      <td><span class="payment-method-chip"><i class="bi bi-<%= payment.method === 'Cash' ? 'cash-stack' : (payment.method === 'Card' ? 'credit-card' : 'shield-check') %>"></i> <%= payment.method %></span></td>
+                      <td class="row-sub"><%= payment.transaction_id %><% if (payment.processed_by_name) { %><div>by <%= payment.processed_by_name %></div><% } %></td>
+                      <td class="row-title"><%= formatMoney(payment.amount) %></td>
+                      <td><span class="badge <%= statusBadgeClass(payment.status) %>"><%= payment.status %></span></td>
+                      <td class="text-end"><a href="/billing/invoices/<%= payment.invoice_id %>/receipt?payment=<%= payment.payment_id %>" class="btn btn-light btn-sm"><i class="bi bi-printer"></i></a></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/billing/payments' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

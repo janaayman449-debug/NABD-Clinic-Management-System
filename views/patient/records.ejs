@@ -1,0 +1,128 @@
+<%- include('../partials/head', { pageTitle: 'My medical records' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Your health history</span>
+          <h2>My medical records</h2>
+          <p>Visit notes, diagnoses and prescriptions shared by your NABD care team.</p>
+        </div>
+        <a href="/patient/appointments" class="btn btn-light"><i class="bi bi-calendar2-week"></i> My appointments</a>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-file-medical"></i></div></div>
+          <div class="stat-label">Active records</div>
+          <div class="stat-value"><%= records.length %></div>
+          <span class="stat-trend">Archived visits are hidden here</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-capsule"></i></div></div>
+          <div class="stat-label">Prescriptions</div>
+          <div class="stat-value"><%= prescriptions.length %></div>
+          <span class="stat-trend">From all active records</span>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-7">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Visit history</h3><p>Newest records appear first.</p></div>
+              <span class="badge badge-soft-slate"><%= records.length %> record<%= records.length === 1 ? '' : 's' %></span>
+            </div>
+            <div class="card-body">
+              <% if (!records.length) { %>
+                <div class="empty-state">
+                  <div class="empty-icon"><i class="bi bi-file-earmark-medical"></i></div>
+                  <h3>No records yet</h3>
+                  <p>Once a visit is completed, your doctor’s notes will be available here.</p>
+                  <a href="/patient/appointments/book" class="btn btn-primary btn-sm">Book a visit</a>
+                </div>
+              <% } else { %>
+                <div class="d-flex flex-column gap-3">
+                  <% records.forEach(record => { %>
+                    <div class="record-card">
+                      <div class="record-card-head">
+                        <div>
+                          <h3><%= truncate(record.diagnosis, 90) %></h3>
+                          <div class="row-sub mt-1">Record #<%= record.record_id %> <% if (record.pending_changes) { %><span class="badge badge-soft-amber">Edit pending review</span><% } %></div>
+                        </div>
+                        <i class="bi bi-file-earmark-medical fs-4 text-brand"></i>
+                      </div>
+                      <div class="record-card-body"><%= truncate(record.treatment_notes || 'No additional notes recorded.', 160) %></div>
+                      <div class="record-card-foot">
+                        <span><i class="bi bi-stethoscope"></i> <%= record.doctor_name || 'Care team' %><% if (record.doctor_specialization) { %> · <%= record.doctor_specialization %><% } %></span>
+                        <span><i class="bi bi-calendar3"></i> <%= formatDate(record.appointment_date || record.created_at) %></span>
+                        <span><i class="bi bi-capsule"></i> <%= record.prescription_count %> prescription<%= record.prescription_count === 1 ? '' : 's' %></span>
+                        <a href="/patient/records/<%= record.record_id %>" class="btn btn-light btn-sm">View details</a>
+                      </div>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-5">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Prescriptions</h3><p>Medicines recorded with your visits.</p></div>
+            </div>
+            <div class="card-body">
+              <% if (!prescriptions.length) { %>
+                <div class="empty-state py-4">
+                  <div class="empty-icon" style="width:52px;height:52px;font-size:1.15rem;"><i class="bi bi-capsule"></i></div>
+                  <h3>No prescriptions on file</h3>
+                  <p class="mb-0">Anything your doctor prescribes will be listed here.</p>
+                </div>
+              <% } else { %>
+                <div class="table-wrap">
+                  <table class="app-table prescription-table">
+                    <thead><tr><th>Medication</th><th>Dosage</th><th>Duration</th></tr></thead>
+                    <tbody>
+                      <% prescriptions.forEach(rx => { %>
+                        <tr>
+                          <td class="row-title"><%= rx.medication %><div class="row-sub"><%= rx.doctor_name || 'NABD Clinic' %> · <%= formatDate(rx.record_date) %></div></td>
+                          <td><%= rx.dosage %></td>
+                          <td><%= rx.duration %></td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card mt-4">
+            <div class="card-body">
+              <div class="security-note">
+                <i class="bi bi-shield-lock"></i>
+                <div>
+                  <strong>Your history is protected</strong>
+                  <p>Only you, your care team and authorised clinic staff can open these records. Older history cannot be changed without administrator approval.</p>
+                </div>
+              </div>
+              <div class="quick-grid mt-3">
+                <a class="quick-action" href="/patient/invoices"><i class="bi bi-receipt"></i> My bills</a>
+                <a class="quick-action" href="/profile"><i class="bi bi-person-gear"></i> My profile</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

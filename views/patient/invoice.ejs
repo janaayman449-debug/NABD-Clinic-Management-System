@@ -1,0 +1,115 @@
+<%- include('../partials/head', { pageTitle: invoice.invoice_number }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Invoice detail</span>
+          <h2><%= invoice.invoice_number %></h2>
+          <p>Issued <%= formatDate(invoice.issue_date) %> for your visit on <%= formatDateLong(invoice.appointment_date) %>.</p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="/patient/invoices" class="btn btn-light"><i class="bi bi-arrow-left"></i> All bills</a>
+          <a href="/patient/invoices/<%= invoice.invoice_id %>/receipt" class="btn btn-primary"><i class="bi bi-printer"></i> View receipt</a>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card mb-4">
+            <div class="card-header app-card-header">
+              <div><h3>Charge summary</h3><p>How the payable amount was calculated.</p></div>
+              <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span>
+            </div>
+            <div class="card-body">
+              <div class="invoice-summary mb-3">
+                <div><small>Consultation</small><strong><%= formatMoney(invoice.total_amount) %></strong></div>
+                <div><small>Discount</small><strong>− <%= formatMoney(invoice.discount_amount) %></strong></div>
+                <div><small>Insurance</small><strong>− <%= formatMoney(invoice.insurance_amount) %></strong></div>
+                <div><small>Payable</small><strong class="text-brand"><%= formatMoney(invoice.payable_amount) %></strong></div>
+                <div><small>Paid</small><strong class="text-brand"><%= formatMoney(invoice.paid_amount) %></strong></div>
+                <div><small>Balance</small><strong class="<%= Number(invoice.balance) > 0 ? 'text-accent' : 'text-brand' %>"><%= formatMoney(invoice.balance) %></strong></div>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width: <%= Number(invoice.payable_amount) > 0 ? Math.min(100, Math.round((Number(invoice.paid_amount) / Number(invoice.payable_amount)) * 100)) : 100 %>%"></div>
+              </div>
+              <% if (invoice.notes) { %>
+                <div class="soft-panel mt-3">
+                  <div class="soft-panel-head"><i class="bi bi-sticky"></i><strong>Notes from the billing team</strong></div>
+                  <p class="mb-0 small"><%= invoice.notes %></p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Payment history</h3><p>Every recorded payment for this invoice.</p></div>
+              <span class="badge badge-soft-slate"><%= payments.length %> payment<%= payments.length === 1 ? '' : 's' %></span>
+            </div>
+            <div class="card-body">
+              <% if (!payments.length) { %>
+                <div class="empty-state py-4">
+                  <div class="empty-icon" style="width:52px;height:52px;font-size:1.15rem;"><i class="bi bi-credit-card"></i></div>
+                  <h3>No payments recorded yet</h3>
+                  <p class="mb-0">The full amount is still outstanding.</p>
+                </div>
+              <% } else { %>
+                <div class="table-wrap">
+                  <table class="app-table">
+                    <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Amount</th><th>Receipt</th></tr></thead>
+                    <tbody>
+                      <% payments.forEach(payment => { %>
+                        <tr>
+                          <td><%= formatDateTime(payment.payment_date) %></td>
+                          <td><span class="badge <%= statusBadgeClass(payment.method) %>"><%= payment.method %></span></td>
+                          <td class="row-sub"><%= payment.transaction_id || '—' %></td>
+                          <td class="money"><%= formatMoney(payment.amount) %></td>
+                          <td><a href="/patient/invoices/<%= invoice.invoice_id %>/receipt?payment=<%= payment.payment_id %>" class="btn btn-light btn-sm"><i class="bi bi-receipt"></i> Print</a></td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card sticky-col">
+            <div class="card-header app-card-header"><div><h3>Invoice details</h3><p>Linked visit and coverage.</p></div></div>
+            <div class="card-body">
+              <div class="detail-grid">
+                <div><small>Patient</small><strong><%= patient.full_name %></strong></div>
+                <div><small>Doctor</small><strong><%= invoice.doctor_name || '—' %></strong></div>
+                <div><small>Visit date</small><strong><%= formatDate(invoice.appointment_date) %></strong></div>
+                <div><small>Visit time</small><strong><%= formatTime(invoice.appointment_time) %></strong></div>
+                <div><small>Insurance</small><strong><%= invoice.insurance_provider || 'None applied' %></strong></div>
+                <div><small>Policy</small><strong><%= invoice.insurance_policy || '—' %></strong></div>
+                <div><small>Coverage</small><strong><%= invoice.insurance_coverage != null ? invoice.insurance_coverage + '%' : '—' %></strong></div>
+                <div><small>Status</small><strong><span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span></strong></div>
+              </div>
+              <div class="divider"></div>
+              <div class="security-note">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                  <strong>Questions about a charge?</strong>
+                  <p>Please contact the front desk or billing team. Adjustments are made by authorised staff only.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

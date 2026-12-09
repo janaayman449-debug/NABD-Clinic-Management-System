@@ -1,0 +1,261 @@
+<%- include('../partials/head', { pageTitle: 'Front desk' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <section class="card app-card mb-4 overflow-hidden">
+        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-3">
+          <div>
+            <span class="eyebrow mb-1">Front desk · <%= formatDateLong(today) %></span>
+            <h2 class="mb-1" style="font-family: var(--nabd-font-display); font-weight: 600;">Good day, <%= currentUser.full_name.split(' ')[0] %>.</h2>
+            <p class="mb-0 text-muted small">Your clinic at a glance — register patients, book visits and keep the day moving.</p>
+          </div>
+          <div class="d-flex flex-wrap gap-2">
+            <a href="/patients/new" class="btn btn-primary"><i class="bi bi-person-plus"></i> Register patient</a>
+            <a href="/appointments/new" class="btn btn-soft"><i class="bi bi-calendar-plus"></i> Book appointment</a>
+          </div>
+        </div>
+      </section>
+
+      <% if (stats.unbilled > 0 || stats.followUp > 0 || stats.failed > 0) { %>
+        <div class="d-flex flex-column gap-2 mb-4">
+          <% if (stats.failed > 0) { %>
+            <div class="alert-strip strip-danger"><i class="bi bi-envelope-exclamation"></i><span><strong><%= stats.failed %></strong> notification<%= stats.failed === 1 ? '' : 's' %> failed delivery.</span><a href="/notifications?status=failed" class="ms-auto">Review log <i class="bi bi-arrow-right"></i></a></div>
+          <% } %>
+          <% if (stats.followUp > 0) { %>
+            <div class="alert-strip strip-warning"><i class="bi bi-person-check"></i><span><strong><%= stats.followUp %></strong> message<%= stats.followUp === 1 ? '' : 's' %> flagged for staff follow-up.</span><a href="/notifications?followUp=1" class="ms-auto">Open queue <i class="bi bi-arrow-right"></i></a></div>
+          <% } %>
+          <% if (stats.unbilled > 0) { %>
+            <div class="alert-strip strip-info"><i class="bi bi-receipt"></i><span><strong><%= stats.unbilled %></strong> completed visit<%= stats.unbilled === 1 ? '' : 's' %> waiting to be invoiced.</span><a href="/billing/invoices/generate" class="ms-auto">Notify billing <i class="bi bi-arrow-right"></i></a></div>
+          <% } %>
+        </div>
+      <% } %>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-calendar2-check"></i></div></div>
+          <div class="stat-label">Today’s schedule</div>
+          <div class="stat-value"><%= stats.today %></div>
+          <span class="stat-trend"><%= stats.remaining %> still to come</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-person-plus"></i></div></div>
+          <div class="stat-label">New patients today</div>
+          <div class="stat-value"><%= todayNewPatients %></div>
+          <span class="stat-trend"><%= monthNewPatients %> registered this month</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-stethoscope"></i></div></div>
+          <div class="stat-label">Doctors available</div>
+          <div class="stat-value"><%= doctors.length %></div>
+          <span class="stat-trend">Active in the clinic directory</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-amber"><i class="bi bi-bell"></i></div></div>
+          <div class="stat-label">Follow-ups</div>
+          <div class="stat-value"><%= stats.followUp %></div>
+          <span class="stat-trend"><%= stats.failed %> failed notification<%= stats.failed === 1 ? '' : 's' %></span>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="dash-col">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Today’s appointments</h3><p><%= formatDateLong(today) %> · ordered by time.</p></div>
+              <a href="/appointments?date=<%= today %>" class="text-link">Full list <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="card-body">
+              <% if (!todayAppointments.length) { %>
+                <div class="empty-state py-4">
+                  <div class="empty-icon" style="width:54px;height:54px;font-size:1.15rem;"><i class="bi bi-calendar2-week"></i></div>
+                  <h3>No visits scheduled today</h3>
+                  <p class="mb-3">Use the booking form or the appointment module to add one.</p>
+                  <a href="/appointments/new" class="btn btn-primary btn-sm">Book an appointment</a>
+                </div>
+              <% } else { %>
+                <div class="day-agenda">
+                  <% todayAppointments.forEach(appointment => { %>
+                    <div class="agenda-row">
+                      <span class="agenda-time"><%= formatTime(appointment.appointment_time) %></span>
+                      <div class="agenda-body">
+                        <strong><%= appointment.patient_name %></strong>
+                        <small>with <%= appointment.doctor_name %> · <%= appointment.doctor_specialization %> · #<%= appointment.appointment_id %></small>
+                      </div>
+                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span>
+                      <div class="agenda-actions">
+                        <% if (['Scheduled', 'Rescheduled'].includes(appointment.status)) { %>
+                          <form action="/appointments/<%= appointment.appointment_id %>/remind" method="POST" class="m-0">
+                            <%- csrfField() %>
+                            <button type="submit" class="btn btn-light btn-sm" title="Send a manual reminder"><i class="bi bi-bell"></i> Remind</button>
+                          </form>
+                        <% } %>
+                        <a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm">Open</a>
+                      </div>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Quick booking</h3><p>Reserve a real 30-minute slot in seconds.</p></div>
+            </div>
+            <div class="card-body">
+              <form action="/appointments" method="POST" class="app-form" data-loading data-loading-label="Booking…" novalidate>
+                <%- csrfField() %>
+                <div data-slot-picker>
+                  <div class="row g-3">
+                    <div class="col-md-6">
+                      <label class="form-label required" for="patient_id">Patient</label>
+                      <select class="form-select" id="patient_id" name="patient_id" required>
+                        <option value="">Choose a patient…</option>
+                        <% recentPatients.forEach(patient => { %>
+                          <option value="<%= patient.patient_id %>"><%= patient.full_name %> · <%= patient.contact_number %></option>
+                        <% }) %>
+                      </select>
+                      <div class="form-text">Not listed? <a href="/patients/new">Register a new patient</a>.</div>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label required" for="doctor_id">Doctor</label>
+                      <select class="form-select" id="doctor_id" name="doctor_id" data-doctor-select required>
+                        <option value="">Choose a doctor…</option>
+                        <% doctors.forEach(doctor => { %>
+                          <option value="<%= doctor.doctor_id %>"><%= doctor.full_name %> — <%= doctor.specialization %></option>
+                        <% }) %>
+                      </select>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label required" for="appointment_date">Date</label>
+                      <input type="date" class="form-control" id="appointment_date" name="appointment_date" value="<%= today %>" min="<%= today %>" data-date-input required>
+                    </div>
+                    <div class="col-md-7">
+                      <label class="form-label required" for="reason">Reason</label>
+                      <input type="text" class="form-control" id="reason" name="reason" maxlength="500" placeholder="Brief reason for the visit (optional)">
+                    </div>
+                  </div>
+                  <div class="form-section-title"><i class="bi bi-clock-history"></i> Available times</div>
+                  <div class="slot-meta" data-slot-meta></div>
+                  <div class="slot-picker" data-slot-list><span class="slot-empty">Choose a doctor and date to see open slots.</span></div>
+                  <div class="slot-meta mt-2" data-slot-text hidden></div>
+                  <input type="hidden" name="appointment_time" value="" data-time-input>
+                  <div data-slot-alternatives></div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-calendar-check"></i> Confirm booking</button>
+                  <a href="/appointments/new" class="btn btn-light">Full booking form</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="dash-col">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Next seven days</h3><p>Confirmed visits coming up.</p></div>
+              <a href="/appointments" class="text-link">Calendar <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="card-body">
+              <% if (!upcomingWeek.length) { %>
+                <p class="text-muted small mb-0">No confirmed appointments in the next seven days.</p>
+              <% } else { %>
+                <div class="list-stack">
+                  <% upcomingWeek.forEach(appointment => { %>
+                    <div class="list-row">
+                      <div class="appointment-date-box">
+                        <span class="day"><%= String(new Date(appointment.appointment_date + 'T00:00:00').getDate()).padStart(2, '0') %></span>
+                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }) %></span>
+                      </div>
+                      <div class="list-row-body">
+                        <strong><%= appointment.patient_name %></strong>
+                        <small><%= formatTime(appointment.appointment_time) %> · <%= appointment.doctor_name %></small>
+                      </div>
+                      <a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm">Open</a>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Recently registered</h3><p>Patients added to the directory.</p></div>
+              <a href="/patients" class="text-link">All patients <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="card-body">
+              <% if (!recentPatients.length) { %>
+                <p class="text-muted small mb-0">No patients registered yet.</p>
+              <% } else { %>
+                <div class="list-stack">
+                  <% recentPatients.forEach(patient => { %>
+                    <div class="list-row">
+                      <span class="avatar"><%= initials(patient.full_name) %></span>
+                      <div class="list-row-body">
+                        <strong><%= patient.full_name %></strong>
+                        <small>#<%= patient.patient_id %> · <%= patient.contact_number %></small>
+                      </div>
+                      <a href="/patients/<%= patient.patient_id %>" class="btn btn-light btn-sm">Open</a>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Latest messages</h3><p>Mock gateway delivery activity.</p></div>
+              <a href="/notifications" class="text-link">All <i class="bi bi-arrow-right"></i></a>
+            </div>
+            <div class="card-body">
+              <% if (!recentNotifications.length) { %>
+                <p class="text-muted small mb-0">No messages logged yet.</p>
+              <% } else { %>
+                <div class="list-stack">
+                  <% recentNotifications.forEach(item => { %>
+                    <div class="list-row">
+                      <span class="notification-icon channel-<%= item.channel %>"><i class="bi bi-<%= item.channel === 'sms' ? 'chat-dots' : 'envelope' %>"></i></span>
+                      <div class="list-row-body">
+                        <strong class="text-truncate-2"><%= truncate(item.message, 76) %></strong>
+                        <small><%= item.recipient_name %> · <span class="badge <%= statusBadgeClass(item.status) %>"><%= item.status %></span></small>
+                      </div>
+                      <span class="list-row-meta"><%= formatDate(item.created_at) %></span>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="detail-grid">
+                <div><small>Scheduled today</small><strong><%= statusCounts.Scheduled %></strong></div>
+                <div><small>Rescheduled</small><strong><%= statusCounts.Rescheduled %></strong></div>
+                <div><small>Completed</small><strong><%= statusCounts.Completed %></strong></div>
+                <div><small>Cancelled</small><strong><%= statusCounts.Cancelled %></strong></div>
+              </div>
+              <div class="quick-grid mt-3">
+                <a class="quick-action" href="/patients"><i class="bi bi-people"></i> Patient directory</a>
+                <a class="quick-action" href="/appointments"><i class="bi bi-calendar2-week"></i> All appointments</a>
+                <a class="quick-action" href="/records"><i class="bi bi-file-medical"></i> Medical records</a>
+                <a class="quick-action" href="/notifications"><i class="bi bi-bell"></i> Notification log</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

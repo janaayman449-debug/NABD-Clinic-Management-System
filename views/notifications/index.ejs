@@ -1,0 +1,149 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Communication log</span>
+          <h2>Notifications</h2>
+          <p>Mock SMS and email delivery attempts. Failures retry up to three times and can be flagged for follow-up.</p>
+        </div>
+        <span class="badge badge-soft-slate"><i class="bi bi-hdd-network"></i> Mock gateway</span>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-send"></i></div><span class="badge badge-soft-green"><%= summary.sent %> sent</span></div>
+          <div class="stat-label">All messages</div>
+          <div class="stat-value"><%= summary.total %></div>
+          <span class="stat-trend"><%= summary.today %> logged today</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-hourglass-split"></i></div></div>
+          <div class="stat-label">Pending / retrying</div>
+          <div class="stat-value"><%= summary.pending %></div>
+          <span class="stat-trend">Waiting or queued for another attempt</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-amber"><i class="bi bi-exclamation-triangle"></i></div></div>
+          <div class="stat-label">Failed</div>
+          <div class="stat-value"><%= summary.failed %></div>
+          <span class="stat-trend">Delivery attempts exhausted</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-person-check"></i></div></div>
+          <div class="stat-label">Follow-up needed</div>
+          <div class="stat-value"><%= summary.followUp %></div>
+          <span class="stat-trend">Manual patient contact flagged</span>
+        </div>
+      </div>
+
+      <form method="GET" action="/notifications" class="filter-bar">
+        <div class="form-group grow">
+          <label class="form-label" for="q">Search</label>
+          <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Recipient, address, message or appointment ID">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            <% statuses.forEach(status => { %>
+              <option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= status.charAt(0).toUpperCase() + status.slice(1) %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="channel">Channel</label>
+          <select class="form-select" id="channel" name="channel">
+            <option value="">All channels</option>
+            <% channels.forEach(channel => { %>
+              <option value="<%= channel %>" <%= filters.channel === channel ? 'selected' : '' %>><%= channel.toUpperCase() %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="followUp">Follow-up</label>
+          <select class="form-select" id="followUp" name="followUp">
+            <option value="">Any</option>
+            <option value="1" <%= filters.followUp === '1' ? 'selected' : '' %>>Needs follow-up</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+        <a href="/notifications" class="btn btn-light">Reset</a>
+      </form>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="/notifications?status=failed" class="btn btn-light btn-sm"><i class="bi bi-exclamation-triangle"></i> Failed</a>
+        <a href="/notifications?followUp=1" class="btn btn-light btn-sm"><i class="bi bi-person-check"></i> Follow-up</a>
+        <a href="/notifications?channel=sms" class="btn btn-light btn-sm"><i class="bi bi-chat-dots"></i> SMS</a>
+        <a href="/notifications?channel=email" class="btn btn-light btn-sm"><i class="bi bi-envelope"></i> Email</a>
+      </div>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Delivery log</h3><p><%= pager.total %> message<%= pager.total === 1 ? '' : 's' %> matched.</p></div>
+          <span class="badge badge-soft-blue"><i class="bi bi-clock-history"></i> Newest first</span>
+        </div>
+        <div class="card-body">
+          <% if (!notifications.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-bell-slash"></i></div>
+              <h3>No notifications found</h3>
+              <p>Messages are created automatically when appointments are booked, rescheduled, cancelled or reminded.</p>
+              <a href="/notifications" class="btn btn-light btn-sm">Clear filters</a>
+            </div>
+          <% } else { %>
+            <div class="notification-list">
+              <% notifications.forEach(item => { %>
+                <div class="notification-item">
+                  <span class="notification-icon channel-<%= item.channel %>"><i class="bi bi-<%= item.channel === 'sms' ? 'chat-dots' : 'envelope' %>"></i></span>
+                  <div class="notification-body">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <strong class="small"><%= item.channel.toUpperCase() %> · <%= item.recipient_name || item.recipient_address || 'Unknown recipient' %></strong>
+                      <span class="badge <%= statusBadgeClass(item.status) %>"><%= item.status %></span>
+                      <% if (item.follow_up_required) { %><span class="badge badge-soft-amber">Follow-up</span><% } %>
+                    </div>
+                    <p><%= truncate(item.message, 190) %></p>
+                    <div class="notification-meta">
+                      <span><i class="bi bi-clock"></i> <%= formatDateTime(item.created_at) %></span>
+                      <span><i class="bi bi-arrow-repeat"></i> <%= item.retry_count %>/<%= item.max_retries %> retries</span>
+                      <% if (item.appointment_id) { %><span><i class="bi bi-calendar2-week"></i> Appointment #<%= item.appointment_id %></span><% } %>
+                      <a href="/notifications/<%= item.notification_id %>" class="text-link">Open</a>
+                    </div>
+                  </div>
+                  <div class="notification-actions">
+                    <a href="/notifications/<%= item.notification_id %>" class="btn btn-light btn-sm" title="View"><i class="bi bi-eye"></i></a>
+                    <% if (item.status !== 'sent' && item.retry_count < item.max_retries) { %>
+                      <form action="/notifications/<%= item.notification_id %>/retry" method="POST" class="m-0">
+                        <%- csrfField() %>
+                        <button type="submit" class="btn btn-light btn-sm" title="Retry delivery"><i class="bi bi-arrow-repeat"></i></button>
+                      </form>
+                    <% } %>
+                    <% if (item.follow_up_required) { %>
+                      <form action="/notifications/<%= item.notification_id %>/resolve" method="POST" class="m-0" data-confirm="Mark this follow-up as resolved after contacting the patient manually." data-confirm-title="Resolve follow-up?" data-confirm-accept="Yes, resolve">
+                        <%- csrfField() %>
+                        <button type="submit" class="btn btn-light btn-sm" title="Resolve follow-up"><i class="bi bi-check2"></i></button>
+                      </form>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/notifications' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

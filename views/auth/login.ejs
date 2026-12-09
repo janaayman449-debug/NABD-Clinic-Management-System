@@ -1,0 +1,100 @@
+<%- include('../partials/head', { pageTitle: 'Sign in', bodyClass: 'auth-body' }) %>
+<div class="auth-shell">
+  <section class="auth-visual">
+    <div class="auth-visual-top">
+      <a href="/" class="brand-link brand-link-light">
+        <img src="/assets/images/logo.svg" alt="" class="brand-mark">
+        <span class="brand-copy"><strong>NABD</strong><small>Clinic</small></span>
+      </a>
+      <span class="auth-pill"><i class="bi bi-heart-pulse"></i> Care, coordinated</span>
+    </div>
+
+    <div class="auth-visual-copy">
+      <p class="eyebrow">One clinic. One record.</p>
+      <h1>Good care feels <em>connected.</em></h1>
+      <p>Appointments, patient history, prescriptions and billing — brought together in a calm, secure workspace for every role in the clinic.</p>
+    </div>
+
+    <div class="auth-orbit" aria-hidden="true">
+      <div class="orbit-card orbit-card-main">
+        <span class="orbit-dot"></span>
+        <div><strong>Today at NABD</strong><small>Everything in step</small></div>
+        <i class="bi bi-activity"></i>
+      </div>
+      <div class="orbit-card orbit-card-a"><i class="bi bi-calendar2-check"></i><span>Appointments</span></div>
+      <div class="orbit-card orbit-card-b"><i class="bi bi-file-medical"></i><span>Records</span></div>
+      <div class="orbit-card orbit-card-c"><i class="bi bi-receipt"></i><span>Billing</span></div>
+    </div>
+
+    <div class="auth-visual-foot">
+      <span><i class="bi bi-shield-lock"></i> Role-based access</span>
+      <span><i class="bi bi-database-check"></i> SQLite · single source of truth</span>
+    </div>
+  </section>
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-card-head">
+        <span class="auth-kicker">Welcome back</span>
+        <h2>Sign in to NABD</h2>
+        <p>Choose your account and continue where the clinic left off.</p>
+      </div>
+
+      <% if (timeout) { %>
+        <div class="alert alert-warning app-alert"><i class="bi bi-hourglass-split"></i><span>You were signed out after 10 minutes of inactivity.</span></div>
+      <% } %>
+      <% if (inactive) { %>
+        <div class="alert alert-warning app-alert"><i class="bi bi-person-dash"></i><span>Your session ended because the account is inactive.</span></div>
+      <% } %>
+      <% if (loggedOut) { %>
+        <div class="alert alert-success app-alert"><i class="bi bi-check-circle"></i><span>You have signed out safely. See you soon.</span></div>
+      <% } %>
+      <% if (errors.form) { %>
+        <div class="alert alert-danger app-alert"><i class="bi bi-exclamation-octagon"></i><span><%= errors.form %></span></div>
+      <% } %>
+
+      <form action="/auth/login" method="POST" class="auth-form" autocomplete="on" novalidate>
+        <%- csrfField() %>
+        <div class="form-floating app-floating">
+          <input type="email" class="form-control <%= errors.email ? 'is-invalid' : '' %>" id="email" name="email" placeholder="name@clinic.com" value="<%= email %>" required autofocus>
+          <label for="email">Email address</label>
+          <% if (errors.email) { %><div class="invalid-feedback"><%= errors.email %></div><% } %>
+        </div>
+        <div class="form-floating app-floating password-field">
+          <input type="password" class="form-control <%= errors.password ? 'is-invalid' : '' %>" id="password" name="password" placeholder="Password" required>
+          <label for="password">Password</label>
+          <button type="button" class="password-toggle" data-toggle-password="#password" aria-label="Show password"><i class="bi bi-eye"></i></button>
+          <% if (errors.password) { %><div class="invalid-feedback"><%= errors.password %></div><% } %>
+        </div>
+        <div class="auth-form-row">
+          <label class="form-check small"><input class="form-check-input" type="checkbox" name="remember" checked> <span>Keep me signed in this session</span></label>
+          <a href="/auth/forgot-password" class="small-link">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 auth-submit">Sign in <i class="bi bi-arrow-right"></i></button>
+      </form>
+
+      <div class="demo-accounts">
+        <button class="demo-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#demoAccounts" aria-expanded="false">
+          <span><i class="bi bi-stars"></i> Demo accounts</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div class="collapse" id="demoAccounts">
+          <p class="demo-hint">Tap an account to fill the form. These credentials are seeded for the capstone demo.</p>
+          <div class="demo-grid">
+            <button type="button" class="demo-account" data-demo-email="admin@nabd.clinic" data-demo-password="Admin@123"><span class="demo-role role-admin">Admin</span><span>basmala</span><small>Admin@123</small></button>
+            <button type="button" class="demo-account" data-demo-email="dr.hassan@nabd.clinic" data-demo-password="Doctor@123"><span class="demo-role role-doctor">Doctor</span><span>dr.hassan</span><small>Doctor@123</small></button>
+            <button type="button" class="demo-account" data-demo-email="reception@nabd.clinic" data-demo-password="Reception@123"><span class="demo-role role-receptionist">Front desk</span><span>reception</span><small>Reception@123</small></button>
+            <button type="button" class="demo-account" data-demo-email="billing@nabd.clinic" data-demo-password="Billing@123"><span class="demo-role role-billing">Billing</span><span>billing</span><small>Billing@123</small></button>
+            <button type="button" class="demo-account" data-demo-email="sarah.ahmed@example.com" data-demo-password="Patient@123"><span class="demo-role role-patient">Patient</span><span>sarah.ahmed</span><small>Patient@123</small></button>
+          </div>
+        </div>
+      </div>
+
+      <p class="auth-legal">By signing in you agree to the clinic’s confidentiality and acceptable-use policy. All activity is logged.</p>
+    </div>
+    <p class="auth-panel-foot">New patient? Ask the front desk to register you · <a href="/">Back to website</a></p>
+  </section>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

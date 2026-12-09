@@ -1,0 +1,60 @@
+<%- include('../partials/head', { pageTitle: 'Our doctors', bodyClass: 'public-body' }) %>
+<%- include('../partials/public-nav') %>
+
+<main>
+  <section class="public-page-hero">
+    <div class="container">
+      <span class="landing-badge"><span class="live-dot"></span> <%= doctors.length %> specialists, one connected record</span>
+      <h1>Meet the people behind your care.</h1>
+      <p>Every NABD doctor works from the same patient history, so your next visit begins where the last one ended.</p>
+      <div class="landing-actions justify-content-center">
+        <a href="/auth/login" class="btn btn-light btn-lg">Sign in to book <i class="bi bi-arrow-up-right"></i></a>
+        <a href="/#specialties" class="btn btn-ghost-light btn-lg">Explore specialties</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="public-page-body">
+    <div class="container">
+      <% if (!doctors.length) { %>
+        <div class="empty-state">
+          <div class="empty-icon"><i class="bi bi-person-badge"></i></div>
+          <h3>Our team list is being prepared</h3>
+          <p>Please check back shortly or contact the front desk for a referral.</p>
+        </div>
+      <% } else { %>
+        <div class="doctor-grid">
+          <% doctors.forEach((doctor, index) => { %>
+            <article class="doctor-card">
+              <div class="doctor-card-top doctor-tint-<%= (index % 4) + 1 %>">
+                <span class="badge badge-soft-white"><%= doctor.specialization %></span>
+                <span class="badge <%= doctor.is_available ? 'badge-soft-green' : 'badge-soft-slate' %>">
+                  <%= doctor.is_available ? 'Accepting patients' : 'Paused' %>
+                </span>
+                <span class="doctor-avatar"><%= initials(doctor.full_name.replace('Dr. ', '')) %></span>
+              </div>
+              <div class="doctor-card-body">
+                <h3><%= doctor.full_name %></h3>
+                <p><%= doctor.qualification || 'Consultant' %></p>
+                <div class="doctor-meta">
+                  <span><i class="bi bi-clock"></i> <%= doctor.working_days %> days / week</span>
+                  <span><i class="bi bi-cash-stack"></i> <%= formatMoney(doctor.consultation_fee) %></span>
+                  <span><i class="bi bi-calendar2-check"></i> <%= doctor.today_count %> today</span>
+                </div>
+              </div>
+            </article>
+          <% }) %>
+        </div>
+        <div class="text-center mt-5">
+          <p class="text-muted mb-2">Ready to see someone? Sign in to the patient portal to choose a slot.</p>
+          <a href="/auth/login" class="btn btn-primary btn-lg">Book a visit <i class="bi bi-arrow-right"></i></a>
+        </div>
+      <% } %>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/public-footer') %>
+<%- include('../partials/scripts') %>
+</body>
+</html>

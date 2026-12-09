@@ -1,0 +1,227 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Medical record #<%= record.record_id %></span>
+          <h2><%= record.patient_name %></h2>
+          <p>Visit on <%= formatDateLong(record.appointment_date || record.created_at) %><%= record.doctor_name ? ' with ' + record.doctor_name : '' %>.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="<%= role === 'patient' ? '/patient/records' : (role === 'doctor' ? '/doctor/records' : '/records') %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> All records</a>
+          <% if (canEdit && showClinicalNotes) { %><a href="/records/<%= record.record_id %>/edit" class="btn btn-soft"><i class="bi bi-pencil"></i> Edit</a><% } %>
+          <% if (record.attachment_path) { %><a href="/records/<%= record.record_id %>/attachment" class="btn btn-light"><i class="bi bi-paperclip"></i> Attachment</a><% } %>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card mb-4">
+            <div class="card-header app-card-header">
+              <div><h3>Clinical summary</h3><p>Diagnosis and treatment notes.</p></div>
+              <div class="d-flex gap-2">
+                <% if (record.pending_changes) { %><span class="badge badge-soft-amber">Change pending</span><% } %>
+                <span class="badge <%= record.is_archived ? 'badge-soft-slate' : 'badge-soft-green' %>"><%= record.is_archived ? 'Archived' : 'Active' %></span>
+              </div>
+            </div>
+            <div class="card-body">
+              <% if (!showClinicalNotes) { %>
+                <div class="security-note">
+                  <i class="bi bi-shield-lock"></i>
+                  <div>
+                    <strong>Clinical notes are restricted for your role</strong>
+                    <p>Reception staff can confirm that a record exists but cannot read diagnoses or treatment notes.</p>
+                  </div>
+                </div>
+              <% } else { %>
+                <div class="soft-panel mb-3">
+                  <div class="soft-panel-head"><i class="bi bi-clipboard2-pulse"></i><strong>Diagnosis</strong></div>
+                  <p class="mb-0" style="white-space:pre-wrap;"><%= record.diagnosis %></p>
+                </div>
+                <div class="soft-panel">
+                  <div class="soft-panel-head"><i class="bi bi-journal-text"></i><strong>Treatment notes</strong></div>
+                  <p class="mb-0" style="white-space:pre-wrap;"><%= record.treatment_notes || 'No additional notes were recorded for this visit.' %></p>
+                </div>
+                <% if (record.attachment_path) { %>
+                  <div class="d-flex align-items-center gap-2 mt-3">
+                    <span class="stat-icon icon-blue"><i class="bi bi-paperclip"></i></span>
+                    <div class="flex-grow-1">
+                      <strong class="d-block small">Attached clinical document</strong>
+                      <small class="text-muted">Stored privately and available only to authorised users.</small>
+                    </div>
+                    <a href="/records/<%= record.record_id %>/attachment" class="btn btn-light btn-sm"><i class="bi bi-download"></i> Download</a>
+                  </div>
+                <% } %>
+              <% } %>
+            </div>
+          </div>
+
+          <% if (showClinicalNotes) { %>
+            <div class="card app-card mb-4" id="prescriptions">
+              <div class="card-header app-card-header">
+                <div><h3>Prescriptions</h3><p>Medicines recorded for this visit.</p></div>
+                <span class="badge badge-soft-blue"><%= prescriptions.length %> item<%= prescriptions.length === 1 ? '' : 's' %></span>
+              </div>
+              <div class="card-body">
+                <% if (!prescriptions.length) { %>
+                  <div class="empty-state py-4">
+                    <div class="empty-icon" style="width:52px;height:52px;font-size:1.15rem;"><i class="bi bi-capsule"></i></div>
+                    <h3>No prescriptions</h3>
+                    <p class="mb-0">Nothing was prescribed for this visit.</p>
+                  </div>
+                <% } else { %>
+                  <div class="table-wrap">
+                    <table class="app-table prescription-table">
+                      <thead><tr><th>Medication</th><th>Dosage</th><th>Duration</th><th>Instructions</th></tr></thead>
+                      <tbody>
+                        <% prescriptions.forEach(rx => { %>
+                          <tr>
+                            <td class="row-title"><%= rx.medication %></td>
+                            <td><%= rx.dosage %></td>
+                            <td><%= rx.duration %></td>
+                            <td><%= rx.instructions || '—' %></td>
+                          </tr>
+                        <% }) %>
+                      </tbody>
+                    </table>
+                  </div>
+                <% } %>
+
+                <% if (canAddPrescription) { %>
+                  <div class="form-section-title"><i class="bi bi-plus-circle"></i> Add a prescription</div>
+                  <form action="/records/<%= record.record_id %>/prescriptions" method="POST" class="row g-2 align-items-end">
+                    <%- csrfField() %>
+                    <div class="col-md-3">
+                      <label class="form-label small" for="medication">Medication</label>
+                      <input type="text" class="form-control" id="medication" name="medication" maxlength="120" required>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small" for="dosage">Dosage</label>
+                      <input type="text" class="form-control" id="dosage" name="dosage" maxlength="80" required>
+                    </div>
+                    <div class="col-md-2">
+                      <label class="form-label small" for="duration">Duration</label>
+                      <input type="text" class="form-control" id="duration" name="duration" maxlength="80" required>
+                    </div>
+                    <div class="col-md-3">
+                      <label class="form-label small" for="instructions">Instructions</label>
+                      <input type="text" class="form-control" id="instructions" name="instructions" maxlength="200">
+                    </div>
+                    <div class="col-md-1">
+                      <button type="submit" class="btn btn-primary w-100" title="Add prescription"><i class="bi bi-plus-lg"></i></button>
+                    </div>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+
+            <div class="card app-card">
+              <div class="card-header app-card-header">
+                <div><h3>Change history</h3><p>Requests to amend this record and their review outcome.</p></div>
+                <span class="badge badge-soft-slate"><%= changeRequests.length %> request<%= changeRequests.length === 1 ? '' : 's' %></span>
+              </div>
+              <div class="card-body">
+                <% if (!changeRequests.length) { %>
+                  <p class="text-muted small mb-0">No change requests have been raised for this record.</p>
+                <% } else { %>
+                  <div class="d-flex flex-column gap-2">
+                    <% changeRequests.forEach(request => { %>
+                      <div class="soft-panel mb-0">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                          <div>
+                            <strong class="small">Request #<%= request.request_id %> · <%= request.requested_by_name %></strong>
+                            <div class="row-sub">Submitted <%= formatDateTime(request.created_at) %><% if (request.reviewed_at) { %> · reviewed <%= formatDateTime(request.reviewed_at) %><% } %></div>
+                          </div>
+                          <span class="badge <%= statusBadgeClass(request.status) %>"><%= request.status %></span>
+                        </div>
+                        <div class="row g-2 mt-2">
+                          <div class="col-md-6">
+                            <small class="text-muted d-block">Proposed diagnosis</small>
+                            <span class="small"><%= truncate(request.proposed_diagnosis, 140) %></span>
+                          </div>
+                          <div class="col-md-6">
+                            <small class="text-muted d-block">Proposed notes</small>
+                            <span class="small"><%= truncate(request.proposed_treatment_notes || '—', 140) %></span>
+                          </div>
+                        </div>
+                        <% if (request.review_notes) { %><div class="row-sub mt-2"><i class="bi bi-chat-left-text"></i> <%= request.review_notes %></div><% } %>
+                      </div>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </div>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card mb-4">
+            <div class="card-header app-card-header"><div><h3>Record details</h3><p>Context and ownership.</p></div></div>
+            <div class="card-body">
+              <div class="detail-grid">
+                <div><small>Patient</small><strong><a href="/patients/<%= record.patient_id %>"><%= record.patient_name %></a></strong></div>
+                <div><small>Age</small><strong><%= age != null ? age + ' years' : '—' %></strong></div>
+                <div><small>Gender</small><strong><%= record.patient_gender || '—' %></strong></div>
+                <div><small>Doctor</small><strong><%= record.doctor_name || 'Unassigned' %></strong></div>
+                <div><small>Visit date</small><strong><%= formatDate(record.appointment_date || record.created_at) %></strong></div>
+                <div><small>Visit time</small><strong><%= record.appointment_time ? formatTime(record.appointment_time) : '—' %></strong></div>
+                <div><small>Created</small><strong><%= formatDateTime(record.created_at) %></strong></div>
+                <div><small>Last updated</small><strong><%= formatDateTime(record.updated_at || record.created_at) %></strong></div>
+              </div>
+            </div>
+          </div>
+
+          <% if (canEdit || canRestore) { %>
+            <div class="card app-card mb-4">
+              <div class="card-header app-card-header"><div><h3>Record controls</h3><p>History is archived, never deleted.</p></div></div>
+              <div class="card-body">
+                <% if (canEdit && showClinicalNotes) { %>
+                  <a href="/records/<%= record.record_id %>/edit" class="btn btn-soft w-100 mb-2"><i class="bi bi-pencil"></i> Edit record</a>
+                <% } %>
+                <% if (canArchive) { %>
+                  <form action="/records/<%= record.record_id %>/archive" method="POST" class="m-0" data-confirm="The record will be hidden from the active list but kept permanently and can be restored by an administrator." data-confirm-title="Archive this record?" data-confirm-danger="1" data-confirm-accept="Yes, archive">
+                    <%- csrfField() %>
+                    <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-archive"></i> Archive record</button>
+                  </form>
+                <% } %>
+                <% if (canRestore) { %>
+                  <form action="/records/<%= record.record_id %>/restore" method="POST" class="m-0" data-confirm="The record will return to the active medical history." data-confirm-title="Restore this record?" data-confirm-accept="Yes, restore">
+                    <%- csrfField() %>
+                    <button type="submit" class="btn btn-primary w-100"><i class="bi bi-arrow-counterclockwise"></i> Restore record</button>
+                  </form>
+                <% } %>
+              </div>
+            </div>
+          <% } %>
+
+          <div class="card app-card">
+            <div class="card-body">
+              <div class="security-note">
+                <i class="bi bi-shield-check"></i>
+                <div>
+                  <strong>Audited clinical history</strong>
+                  <p>Every creation, edit, archive and approval is recorded in the administrator activity log.</p>
+                </div>
+              </div>
+              <div class="quick-grid mt-3">
+                <a class="quick-action" href="/patients/<%= record.patient_id %>"><i class="bi bi-person"></i> Patient profile</a>
+                <% if (record.appointment_id) { %><a class="quick-action" href="/appointments/<%= record.appointment_id %>"><i class="bi bi-calendar2-week"></i> Appointment</a><% } %>
+                <a class="quick-action" href="/records?patientId=<%= record.patient_id %>"><i class="bi bi-files"></i> Patient records</a>
+                <% if (isAdmin) { %><a class="quick-action" href="/records/pending"><i class="bi bi-clipboard-check"></i> Approvals</a><% } %>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

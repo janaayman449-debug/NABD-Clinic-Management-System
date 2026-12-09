@@ -1,0 +1,28 @@
+<% const currentQuery = typeof query !== 'undefined' && query ? query : {}; %>
+<% if (pager && pager.totalPages > 1) { %>
+  <nav class="app-pagination" aria-label="Pagination">
+    <span class="pagination-summary"><%= pager.total %> result<%= pager.total === 1 ? '' : 's' %> · page <%= pager.page %> of <%= pager.totalPages %></span>
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item <%= pager.hasPrev ? '' : 'disabled' %>">
+        <a class="page-link" href="<%= currentPath %><%= queryString(currentQuery, { page: pager.page - 1 }) %>" aria-label="Previous"><i class="bi bi-chevron-left"></i></a>
+      </li>
+      <% const start = Math.max(1, pager.page - 2); const end = Math.min(pager.totalPages, pager.page + 2); %>
+      <% if (start > 1) { %>
+        <li class="page-item"><a class="page-link" href="<%= currentPath %><%= queryString(currentQuery, { page: 1 }) %>">1</a></li>
+        <% if (start > 2) { %><li class="page-item disabled"><span class="page-link">…</span></li><% } %>
+      <% } %>
+      <% for (let n = start; n <= end; n += 1) { %>
+        <li class="page-item <%= n === pager.page ? 'active' : '' %>">
+          <a class="page-link" href="<%= currentPath %><%= queryString(currentQuery, { page: n }) %>"><%= n %></a>
+        </li>
+      <% } %>
+      <% if (end < pager.totalPages) { %>
+        <% if (end < pager.totalPages - 1) { %><li class="page-item disabled"><span class="page-link">…</span></li><% } %>
+        <li class="page-item"><a class="page-link" href="<%= currentPath %><%= queryString(currentQuery, { page: pager.totalPages }) %>"><%= pager.totalPages %></a></li>
+      <% } %>
+      <li class="page-item <%= pager.hasNext ? '' : 'disabled' %>">
+        <a class="page-link" href="<%= currentPath %><%= queryString(currentQuery, { page: pager.page + 1 }) %>" aria-label="Next"><i class="bi bi-chevron-right"></i></a>
+      </li>
+    </ul>
+  </nav>
+<% } %>

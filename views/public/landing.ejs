@@ -1,0 +1,240 @@
+<%- include('../partials/head', { pageTitle: 'Care that stays in step with you', bodyClass: 'public-body' }) %>
+<%- include('../partials/public-nav') %>
+
+<main>
+  <section class="landing-hero">
+    <div class="hero-glow hero-glow-a"></div>
+    <div class="hero-glow hero-glow-b"></div>
+    <div class="container position-relative">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <span class="landing-badge"><span class="live-dot"></span> A calmer clinic, from the inside out</span>
+          <h1>Healthcare that feels <em>human.</em><br>Records that stay in step.</h1>
+          <p class="landing-lede">NABD brings appointments, clinical history, prescriptions and billing into one connected clinic — so every patient is known, and every hand-off is clear.</p>
+          <div class="landing-actions">
+            <a href="/auth/login" class="btn btn-primary btn-lg">Enter the patient portal <i class="bi bi-arrow-up-right"></i></a>
+            <a href="/doctors" class="btn btn-soft btn-lg">Meet our doctors</a>
+          </div>
+          <div class="hero-proof">
+            <div class="proof-avatars">
+              <% doctors.slice(0, 3).forEach(doctor => { %><span class="avatar avatar-sm"><%= initials(doctor.full_name.replace('Dr. ', '')) %></span><% }) %>
+            </div>
+            <div>
+              <strong><%= stats.doctors %> specialists · <%= stats.appointments %> visits coordinated</strong>
+              <span>One longitudinal record for every patient.</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="hero-dashboard" aria-label="NABD clinic preview">
+            <div class="hero-dash-top">
+              <div class="hero-window-dots"><span></span><span></span><span></span></div>
+              <span>Today at NABD</span>
+              <span class="hero-live"><span class="live-dot"></span> Live</span>
+            </div>
+            <div class="hero-dash-body">
+              <div class="hero-dash-greeting">
+                <div><small>Front desk</small><strong>Good morning, Habiba.</strong></div>
+                <span class="avatar"><%= initials('Habiba Karim') %></span>
+              </div>
+              <div class="hero-mini-stats">
+                <div><span>Today</span><strong><%= stats.appointments %></strong><small>total visits</small></div>
+                <div><span>Patients</span><strong><%= stats.patients %></strong><small>active records</small></div>
+                <div><span>Doctors</span><strong><%= stats.doctors %></strong><small>on the team</small></div>
+              </div>
+              <div class="hero-schedule">
+                <div class="hero-schedule-head"><strong>Next appointments</strong><span>View schedule</span></div>
+                <div class="hero-appointment">
+                  <span class="time-pill">09:00</span>
+                  <div><strong>Sarah Ahmed</strong><small>Cardiology · Dr. Hassan</small></div>
+                  <span class="badge badge-soft-blue">Scheduled</span>
+                </div>
+                <div class="hero-appointment">
+                  <span class="time-pill">10:30</span>
+                  <div><strong>Omar Ali</strong><small>Cardiology · Dr. Hassan</small></div>
+                  <span class="badge badge-soft-green">Confirmed</span>
+                </div>
+                <div class="hero-appointment">
+                  <span class="time-pill">11:00</span>
+                  <div><strong>Layla Mahmoud</strong><small>Pediatrics · Dr. Mona</small></div>
+                  <span class="badge badge-soft-blue">Scheduled</span>
+                </div>
+              </div>
+            </div>
+            <div class="hero-float-card">
+              <i class="bi bi-bell"></i>
+              <div><strong>Reminder delivered</strong><small>Mock SMS gateway · logged</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-strip">
+    <div class="container">
+      <div class="strip-inner">
+        <div><strong><%= stats.patients %></strong><span>active patient records</span></div>
+        <div><strong><%= stats.doctors %></strong><span>specialists on one team</span></div>
+        <div><strong>5</strong><span>connected clinic modules</span></div>
+        <div><strong>1</strong><span>source of truth</span></div>
+        <p>No fragmented spreadsheets. No lost paper trails.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="why">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Why NABD</span>
+        <h2>Designed around the <em>whole visit.</em></h2>
+        <p>Every module removes a small point of friction, so the clinic can spend more attention on the person in the room.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card feature-card-large">
+          <div class="feature-icon"><i class="bi bi-calendar2-check"></i></div>
+          <h3>Appointments that keep their word</h3>
+          <p>Live doctor schedules, 30-minute slots and database-level double-booking protection. Rescheduling frees the old slot; cancelling never deletes history.</p>
+          <div class="feature-visual">
+            <div class="mini-calendar">
+              <span class="cal-day muted">M</span><span class="cal-day muted">T</span><span class="cal-day active">W</span><span class="cal-day muted">T</span><span class="cal-day muted">F</span><span class="cal-day muted">S</span><span class="cal-day muted">S</span>
+              <div class="cal-slot-row"><span class="cal-slot taken">09:00</span><span class="cal-slot">09:30</span><span class="cal-slot selected">10:00</span><span class="cal-slot">10:30</span></div>
+              <div class="cal-slot-row"><span class="cal-slot">11:00</span><span class="cal-slot taken">11:30</span><span class="cal-slot">12:00</span><span class="cal-slot">12:30</span></div>
+            </div>
+          </div>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><i class="bi bi-file-medical"></i></div>
+          <h3>One continuous history</h3>
+          <p>Diagnoses, treatment notes, prescriptions and attachments live together. Old records are archived, never erased — and edits to history need approval.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><i class="bi bi-bell"></i></div>
+          <h3>Notifications you can audit</h3>
+          <p>Bookings and changes trigger mock SMS/email. Every attempt is stored with its channel, retry count and follow-up flag.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon"><i class="bi bi-receipt"></i></div>
+          <h3>Billing without the guesswork</h3>
+          <p>Invoices only for completed visits, one per appointment. Discounts and insurance recalculate clearly, with partial payments and printable receipts.</p>
+        </article>
+        <article class="feature-card feature-card-wide">
+          <div class="feature-icon"><i class="bi bi-shield-check"></i></div>
+          <div>
+            <h3>Five roles, one safe source of truth</h3>
+            <p>Patients see only their own record. Doctors see their care team. Reception, billing and administration each get exactly the access they need — protected by sessions, CSRF checks and role middleware.</p>
+          </div>
+          <div class="role-orbit">
+            <span class="role-chip role-patient">Patient</span>
+            <span class="role-chip role-doctor">Doctor</span>
+            <span class="role-chip role-receptionist">Reception</span>
+            <span class="role-chip role-billing">Billing</span>
+            <span class="role-chip role-admin">Admin</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section journey-section" id="journey">
+    <div class="container">
+      <div class="row g-5 align-items-start">
+        <div class="col-lg-4">
+          <span class="eyebrow">The patient journey</span>
+          <h2 class="section-title-left">From first hello to the final receipt.</h2>
+          <p class="section-copy">NABD is built as one flow, not five disconnected screens. Each step carries the right context forward.</p>
+          <a href="/auth/login" class="text-link">See it from the inside <i class="bi bi-arrow-right"></i></a>
+        </div>
+        <div class="col-lg-8">
+          <div class="journey-track">
+            <div class="journey-item">
+              <span class="journey-step">01</span>
+              <div><h3>Register with a real record</h3><p>Demographics, emergency contact and insurance are captured once, with duplicate detection before a second record can exist.</p></div>
+            </div>
+            <div class="journey-item">
+              <span class="journey-step">02</span>
+              <div><h3>Book a slot that actually exists</h3><p>The schedule checks working days, hours and existing bookings. Busy slots instantly suggest the nearest alternatives.</p></div>
+            </div>
+            <div class="journey-item">
+              <span class="journey-step">03</span>
+              <div><h3>See the doctor, complete the visit</h3><p>Today's list keeps the doctor in step. Completion unlocks clinical documentation and, only then, billing.</p></div>
+            </div>
+            <div class="journey-item">
+              <span class="journey-step">04</span>
+              <div><h3>Leave with clarity</h3><p>Diagnosis, treatment notes and prescriptions become part of one history. The patient sees their own record, bill and payment receipts.</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section" id="specialties">
+    <div class="container">
+      <div class="section-head section-head-row">
+        <div>
+          <span class="eyebrow">Care specialties</span>
+          <h2>Expertise for every <em>chapter.</em></h2>
+        </div>
+        <a href="/doctors" class="btn btn-soft">Browse all doctors <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="specialty-grid">
+        <a class="specialty-card" href="/doctors"><i class="bi bi-heart-pulse"></i><strong>Cardiology</strong><span>Heart health, blood pressure and follow-up care</span></a>
+        <a class="specialty-card" href="/doctors"><i class="bi bi-balloon-heart"></i><strong>Pediatrics</strong><span>Growth, vaccinations and care for younger patients</span></a>
+        <a class="specialty-card" href="/doctors"><i class="bi bi-bandaid"></i><strong>Orthopedics</strong><span>Bones, joints, injuries and rehabilitation</span></a>
+        <a class="specialty-card" href="/doctors"><i class="bi bi-brightness-high"></i><strong>Dermatology</strong><span>Skin, hair and long-term skin conditions</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-section doctors-section">
+    <div class="container">
+      <div class="section-head section-head-row">
+        <div>
+          <span class="eyebrow">The team</span>
+          <h2>People who make the <em>difference.</em></h2>
+        </div>
+        <a href="/doctors" class="text-link">Full team <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="doctor-grid">
+        <% doctors.forEach((doctor, index) => { %>
+          <article class="doctor-card">
+            <div class="doctor-card-top doctor-tint-<%= (index % 4) + 1 %>">
+              <span class="badge badge-soft-white"><%= doctor.specialization %></span>
+              <span class="doctor-avatar"><%= initials(doctor.full_name.replace('Dr. ', '')) %></span>
+            </div>
+            <div class="doctor-card-body">
+              <h3><%= doctor.full_name %></h3>
+              <p><%= doctor.qualification || 'Consultant' %></p>
+              <div class="doctor-meta">
+                <span><i class="bi bi-clock"></i> <%= doctor.working_days %> days / week</span>
+                <span><i class="bi bi-cash-stack"></i> <%= formatMoney(doctor.consultation_fee) %></span>
+              </div>
+            </div>
+          </article>
+        <% }) %>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-cta">
+    <div class="container">
+      <div class="cta-card">
+        <div>
+          <span class="eyebrow eyebrow-light">Ready when you are</span>
+          <h2>Your next visit starts with one clear step.</h2>
+          <p>Sign in to book, review your history or download a receipt. Clinic staff can sign in with their role account.</p>
+        </div>
+        <div class="cta-actions">
+          <a href="/auth/login" class="btn btn-light btn-lg">Sign in to NABD <i class="bi bi-arrow-up-right"></i></a>
+          <span>Patient · Doctor · Reception · Billing · Admin</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<%- include('../partials/public-footer') %>
+<%- include('../partials/scripts') %>
+</body>
+</html>

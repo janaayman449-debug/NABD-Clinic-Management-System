@@ -1,0 +1,112 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Accounts receivable</span>
+          <h2>Invoices</h2>
+          <p>One invoice per completed appointment, with discounts, insurance coverage and partial payments.</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/billing/invoices/generate" class="btn btn-primary"><i class="bi bi-receipt"></i> Generate invoice</a>
+          <a href="/billing/payments" class="btn btn-light"><i class="bi bi-credit-card"></i> Payments</a>
+        </div>
+      </div>
+
+      <div class="alert-strip strip-warning mb-4">
+        <i class="bi bi-wallet2"></i>
+        <span><strong><%= formatMoney(outstanding) %></strong> is currently outstanding across all unpaid and partially paid invoices.</span>
+      </div>
+
+      <form method="GET" action="/billing/invoices" class="filter-bar">
+        <div class="form-group grow">
+          <label class="form-label" for="q">Search</label>
+          <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Invoice number, patient or phone">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            <% statuses.forEach(status => { %>
+              <option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= status %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="from">Issued from</label>
+          <input type="date" class="form-control" id="from" name="from" value="<%= filters.from %>">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="to">Issued to</label>
+          <input type="date" class="form-control" id="to" name="to" value="<%= filters.to %>">
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+        <a href="/billing/invoices" class="btn btn-light">Reset</a>
+      </form>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="/billing/invoices" class="btn btn-light btn-sm"><i class="bi bi-receipt"></i> All</a>
+        <a href="/billing/invoices?status=Pending" class="btn btn-light btn-sm"><i class="bi bi-hourglass-split"></i> Pending</a>
+        <a href="/billing/invoices?status=Partially%20Paid" class="btn btn-light btn-sm"><i class="bi bi-pie-chart"></i> Partially paid</a>
+        <a href="/billing/invoices?status=Paid" class="btn btn-light btn-sm"><i class="bi bi-check2-circle"></i> Paid</a>
+      </div>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Invoice register</h3><p><%= pager.total %> invoice<%= pager.total === 1 ? '' : 's' %> matched.</p></div>
+          <span class="badge badge-soft-blue"><i class="bi bi-receipt-cutoff"></i> Newest first</span>
+        </div>
+        <div class="card-body">
+          <% if (!invoices.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-receipt"></i></div>
+              <h3>No invoices found</h3>
+              <p>Try different filters, or generate an invoice for a completed visit.</p>
+              <a href="/billing/invoices/generate" class="btn btn-primary btn-sm">Generate invoice</a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead>
+                  <tr><th>Invoice</th><th>Patient</th><th>Visit</th><th>Total</th><th>Payable</th><th>Paid</th><th>Status</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <% invoices.forEach(invoice => { %>
+                    <tr>
+                      <td class="row-title"><%= invoice.invoice_number %><div class="row-sub">Issued <%= formatDate(invoice.issue_date) %></div></td>
+                      <td><a href="/patients/<%= invoice.patient_id %>" class="row-title d-block"><%= invoice.patient_name %></a><span class="row-sub"><%= invoice.patient_phone %></span></td>
+                      <td><%= formatDate(invoice.appointment_date) %><div class="row-sub"><%= invoice.doctor_name || '—' %></div></td>
+                      <td><%= formatMoney(invoice.total_amount) %></td>
+                      <td><%= formatMoney(invoice.payable_amount) %></td>
+                      <td><%= formatMoney(invoice.paid_amount) %><div class="row-sub"><%= formatMoney(invoice.balance) %> balance</div></td>
+                      <td><span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span></td>
+                      <td class="text-end">
+                        <div class="table-actions justify-content-end">
+                          <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm"><i class="bi bi-eye"></i> Open</a>
+                          <% if (Number(invoice.balance) > 0.004) { %><a href="/billing/invoices/<%= invoice.invoice_id %>/payments" class="btn btn-primary btn-sm"><i class="bi bi-cash-coin"></i> Pay</a><% } %>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/billing/invoices' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

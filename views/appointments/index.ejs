@@ -1,0 +1,129 @@
+<%- include('../partials/head', { pageTitle: 'Appointments' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Clinic calendar</span>
+          <h2>Appointments</h2>
+          <p>Search, filter and manage every booking. Cancelled slots are released automatically.</p>
+        </div>
+        <a href="/appointments/new" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> New appointment</a>
+      </div>
+
+      <form method="GET" action="/appointments" class="filter-bar">
+        <div class="form-group grow">
+          <label class="form-label" for="q">Search</label>
+          <div class="search-field">
+            <i class="bi bi-search"></i>
+            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Patient, doctor, phone or appointment ID">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="status">Status</label>
+          <select class="form-select" id="status" name="status">
+            <option value="">All statuses</option>
+            <% statuses.forEach(status => { %>
+              <option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= status %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="doctorId">Doctor</label>
+          <select class="form-select" id="doctorId" name="doctorId">
+            <option value="">All doctors</option>
+            <% doctors.forEach(doctor => { %>
+              <option value="<%= doctor.doctor_id %>" <%= String(filters.doctorId) === String(doctor.doctor_id) ? 'selected' : '' %>><%= doctor.full_name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="date">Date</label>
+          <input type="date" class="form-control" id="date" name="date" value="<%= filters.date %>">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="from">From</label>
+          <input type="date" class="form-control" id="from" name="from" value="<%= filters.from %>">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="to">To</label>
+          <input type="date" class="form-control" id="to" name="to" value="<%= filters.to %>">
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
+        <a href="/appointments" class="btn btn-light">Reset</a>
+      </form>
+
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="/appointments?date=<%= today %>" class="btn btn-light btn-sm"><i class="bi bi-sun"></i> Today</a>
+        <a href="/appointments?status=Scheduled" class="btn btn-light btn-sm"><i class="bi bi-calendar-check"></i> Scheduled</a>
+        <a href="/appointments?status=Completed" class="btn btn-light btn-sm"><i class="bi bi-check2-circle"></i> Completed</a>
+        <a href="/appointments?status=Cancelled" class="btn btn-light btn-sm"><i class="bi bi-x-circle"></i> Cancelled</a>
+      </div>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3>Schedule</h3><p><%= pager.total %> appointment<%= pager.total === 1 ? '' : 's' %> matched.</p></div>
+          <span class="badge badge-soft-blue"><i class="bi bi-calendar2-week"></i> Upcoming first</span>
+        </div>
+        <div class="card-body">
+          <% if (!appointments.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-calendar2-x"></i></div>
+              <h3>No appointments found</h3>
+              <p>Adjust the filters or book a new visit.</p>
+              <a href="/appointments/new" class="btn btn-primary btn-sm">Book an appointment</a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead>
+                  <tr><th>When</th><th>Patient</th><th>Doctor</th><th>Reason</th><th>Invoice</th><th>Status</th><th class="text-end">Actions</th></tr>
+                </thead>
+                <tbody>
+                  <% appointments.forEach(appointment => { %>
+                    <tr>
+                      <td class="row-title"><%= formatDate(appointment.appointment_date) %><div class="row-sub"><%= formatTime(appointment.appointment_time) %> · #<%= appointment.appointment_id %></div></td>
+                      <td>
+                        <a href="/patients/<%= appointment.patient_id %>" class="row-title d-block"><%= appointment.patient_name %></a>
+                        <span class="row-sub"><%= appointment.patient_phone %></span>
+                      </td>
+                      <td><%= appointment.doctor_name %><div class="row-sub"><%= appointment.doctor_specialization %></div></td>
+                      <td><%= appointment.reason ? truncate(appointment.reason, 50) : '—' %></td>
+                      <td>
+                        <% if (appointment.invoice_id) { %>
+                          <a href="/billing/invoices/<%= appointment.invoice_id %>" class="badge <%= statusBadgeClass(appointment.invoice_status) %>"><%= appointment.invoice_status %></a>
+                        <% } else if (appointment.status === 'Completed') { %>
+                          <a href="/billing/invoices/generate?appointmentId=<%= appointment.appointment_id %>" class="badge badge-soft-amber">Not billed</a>
+                        <% } else { %>
+                          <span class="row-sub">—</span>
+                        <% } %>
+                      </td>
+                      <td><span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span></td>
+                      <td class="text-end">
+                        <div class="table-actions justify-content-end">
+                          <a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm"><i class="bi bi-eye"></i> Open</a>
+                          <% if (['Scheduled', 'Rescheduled'].includes(appointment.status)) { %>
+                            <a href="/appointments/<%= appointment.appointment_id %>/reschedule" class="btn btn-light btn-sm"><i class="bi bi-arrow-repeat"></i></a>
+                          <% } %>
+                        </div>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/appointments' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

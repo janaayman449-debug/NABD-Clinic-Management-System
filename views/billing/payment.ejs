@@ -1,0 +1,131 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Payment</span>
+          <h2>Record a payment</h2>
+          <p><%= invoice.invoice_number %> · <%= invoice.patient_name %> · outstanding <strong><%= formatMoney(balance) %></strong>.</p>
+        </div>
+        <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> Invoice</a>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-7">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Payment details</h3><p>Cash, card and insurance payments use the same strategy interface.</p></div>
+              <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span>
+            </div>
+            <div class="card-body">
+              <% if (message) { %>
+                <div class="alert alert-danger app-alert" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><span><%= message %></span></div>
+              <% } %>
+
+              <div class="soft-panel mb-4">
+                <div class="soft-panel-head"><i class="bi bi-wallet2"></i><strong>Outstanding balance</strong></div>
+                <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+                  <div>
+                    <div class="stat-value mb-0"><%= formatMoney(balance) %></div>
+                    <div class="row-sub">Payable <%= formatMoney(invoice.payable_amount) %> · already paid <%= formatMoney(invoice.paid_amount) %></div>
+                  </div>
+                  <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span>
+                </div>
+              </div>
+
+              <form action="/billing/invoices/<%= invoice.invoice_id %>/payments" method="POST" class="app-form" data-loading data-loading-label="Recording payment…" novalidate>
+                <%- csrfField() %>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label required" for="method">Method</label>
+                    <select class="form-select <%= errors.method ? 'is-invalid' : '' %>" id="method" name="method" required>
+                      <% methods.forEach(method => { %>
+                        <option value="<%= method %>" <%= form.method === method ? 'selected' : '' %>><%= method %></option>
+                      <% }) %>
+                    </select>
+                    <% if (errors.method) { %><div class="invalid-feedback"><%= errors.method %></div><% } %>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label required" for="amount">Amount (EGP)</label>
+                    <input type="number" class="form-control <%= errors.amount ? 'is-invalid' : '' %>" id="amount" name="amount" value="<%= form.amount %>" min="0.01" max="<%= balance %>" step="0.01" required>
+                    <% if (errors.amount) { %><div class="invalid-feedback"><%= errors.amount %></div><% } %>
+                    <div class="form-text">Cannot exceed the remaining balance.</div>
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="reference">Reference</label>
+                    <input type="text" class="form-control" id="reference" name="reference" value="<%= form.reference %>" maxlength="100" placeholder="Card approval code, receipt number…">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label" for="notes">Internal note</label>
+                    <input type="text" class="form-control" id="notes" name="notes" value="<%= form.notes %>" maxlength="300" placeholder="Optional">
+                  </div>
+                </div>
+
+                <div class="alert-strip strip-info mt-4">
+                  <i class="bi bi-info-circle"></i>
+                  <span>Payments are simulated locally. Card transactions receive a generated transaction ID; no real card processor is contacted.</span>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Record payment</button>
+                  <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light">Cancel</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-5">
+          <div class="card app-card mb-4">
+            <div class="card-header app-card-header"><div><h3>Payment history</h3><p>Previous transactions on this invoice.</p></div></div>
+            <div class="card-body">
+              <% if (!payments.length) { %>
+                <p class="text-muted small mb-0">No payments recorded yet.</p>
+              <% } else { %>
+                <div class="list-stack">
+                  <% payments.forEach(payment => { %>
+                    <div class="list-row">
+                      <span class="stat-icon" style="width:38px;height:38px;font-size:.95rem;"><i class="bi bi-cash-coin"></i></span>
+                      <div class="list-row-body">
+                        <strong><%= formatMoney(payment.amount) %> · <%= payment.method %></strong>
+                        <small><%= formatDateTime(payment.payment_date) %> · <%= payment.transaction_id %></small>
+                      </div>
+                      <span class="badge <%= statusBadgeClass(payment.status) %>"><%= payment.status %></span>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-header app-card-header"><div><h3>Insurance on file</h3><p>For reference when taking payment.</p></div></div>
+            <div class="card-body">
+              <% if (!policies.length) { %>
+                <p class="text-muted small mb-0">No insurance policies are recorded for this patient.</p>
+              <% } else { %>
+                <div class="d-flex flex-column gap-2">
+                  <% policies.forEach(policy => { %>
+                    <div class="soft-panel mb-0">
+                      <div class="soft-panel-head"><i class="bi bi-shield-check"></i><strong><%= policy.provider_name %></strong></div>
+                      <div class="row-sub"><%= policy.policy_number %> · <%= policy.coverage_percentage %>%<%= policy.is_active ? '' : ' · inactive' %></div>
+                    </div>
+                  <% }) %>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

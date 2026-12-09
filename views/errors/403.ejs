@@ -1,0 +1,21 @@
+<%- include('../partials/head', { pageTitle: typeof pageTitle !== 'undefined' ? pageTitle : 'Access denied', bodyClass: 'error-body' }) %>
+<div class="error-shell">
+  <a href="/" class="brand-link brand-link-light error-brand">
+    <img src="/assets/images/logo.svg" alt="" class="brand-mark">
+    <span class="brand-copy"><strong>NABD</strong><small>Clinic</small></span>
+  </a>
+  <div class="error-card">
+    <span class="error-code">403</span>
+    <div class="error-icon"><i class="bi bi-shield-lock"></i></div>
+    <h1>This area is not available to your role.</h1>
+    <p><%= typeof message !== 'undefined' && message ? message : 'Your account does not have permission to open this page.' %></p>
+    <div class="error-actions">
+      <a class="btn btn-primary" href="<%= currentUser ? (roleHome[role] || '/') : '/auth/login' %>"><i class="bi bi-arrow-left"></i> Back to my workspace</a>
+      <% if (!currentUser) { %><a class="btn btn-light" href="/auth/login">Sign in</a><% } %>
+    </div>
+  </div>
+  <p class="error-foot">NABD Clinic · access is logged for patient-data protection</p>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

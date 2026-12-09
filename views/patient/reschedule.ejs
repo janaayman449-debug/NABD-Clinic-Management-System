@@ -1,0 +1,124 @@
+<%- include('../partials/head', { pageTitle: 'Reschedule appointment' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Change of plans?</span>
+          <h2>Reschedule your visit</h2>
+          <p>Pick a new time with <strong><%= appointment.doctor_name %></strong>. We will log a notification about the change.</p>
+        </div>
+        <a href="/patient/appointments" class="btn btn-light"><i class="bi bi-arrow-left"></i> My appointments</a>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Current booking</h3><p>Choose a different slot below to move it.</p></div>
+              <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span>
+            </div>
+            <div class="card-body">
+              <div class="soft-panel mb-4">
+                <div class="soft-panel-head"><i class="bi bi-calendar2-week"></i><strong><%= appointment.doctor_name %> · <%= appointment.doctor_specialization %></strong></div>
+                <div class="detail-grid">
+                  <div><small>Current date</small><strong><%= formatDateLong(appointment.appointment_date) %></strong></div>
+                  <div><small>Current time</small><strong><%= formatTime(appointment.appointment_time) %></strong></div>
+                  <div><small>Consultation fee</small><strong><%= formatMoney(appointment.consultation_fee) %></strong></div>
+                  <div><small>Reference</small><strong>#<%= appointment.appointment_id %></strong></div>
+                </div>
+              </div>
+
+              <% if (errors.form || message) { %>
+                <div class="alert alert-danger app-alert" role="alert">
+                  <i class="bi bi-exclamation-octagon-fill"></i><span><%= errors.form || message %></span>
+                </div>
+              <% } %>
+
+              <form action="/patient/appointments/<%= appointment.appointment_id %>/reschedule" method="POST" class="app-form" data-loading data-loading-label="Saving…" novalidate>
+                <%- csrfField() %>
+
+                <div data-slot-picker data-exclude="<%= appointment.appointment_id %>">
+                  <div class="row g-3">
+                    <div class="col-md-7">
+                      <label class="form-label required" for="doctor_id">Doctor</label>
+                      <select class="form-select" id="doctor_id" name="doctor_id" data-doctor-select disabled>
+                        <option value="<%= appointment.doctor_id %>"><%= appointment.doctor_name %> — <%= appointment.doctor_specialization %></option>
+                      </select>
+                      <input type="hidden" name="doctor_id" value="<%= appointment.doctor_id %>">
+                      <div class="form-text">To change doctor, cancel this visit and book a new one.</div>
+                    </div>
+                    <div class="col-md-5">
+                      <label class="form-label required" for="appointment_date">New date</label>
+                      <input type="date" class="form-control <%= errors.appointment_date ? 'is-invalid' : '' %>" id="appointment_date" name="appointment_date" value="<%= form.appointment_date %>" min="<%= today %>" max="<%= maxDate %>" data-date-input required>
+                      <% if (errors.appointment_date) { %><div class="invalid-feedback"><%= errors.appointment_date %></div><% } %>
+                    </div>
+                  </div>
+
+                  <div class="form-section-title"><i class="bi bi-clock-history"></i> Available times</div>
+                  <div class="slot-meta" data-slot-meta></div>
+                  <div class="slot-picker" data-slot-list>
+                    <span class="slot-empty">Choose a date to see open times.</span>
+                  </div>
+                  <div class="slot-meta mt-2" data-slot-text hidden></div>
+                  <input type="hidden" name="appointment_time" value="<%= form.appointment_time || '' %>" data-time-input>
+                  <% if (errors.appointment_time) { %><div class="text-danger small mt-1"><%= errors.appointment_time %></div><% } %>
+                  <div data-slot-alternatives></div>
+                </div>
+
+                <% if (alternatives && alternatives.length) { %>
+                  <div class="soft-panel mt-3">
+                    <div class="soft-panel-head"><i class="bi bi-stars"></i><strong>Nearest available slots</strong></div>
+                    <div class="slot-picker">
+                      <% alternatives.forEach(alt => { %>
+                        <a class="slot-btn" href="/patient/appointments/<%= appointment.appointment_id %>/reschedule?date=<%= alt.date %>&time=<%= alt.time %>"><%= alt.label %></a>
+                      <% }) %>
+                    </div>
+                  </div>
+                <% } %>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-arrow-repeat"></i> Confirm new time</button>
+                  <a href="/patient/appointments" class="btn btn-light">Keep current booking</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card">
+            <div class="card-header app-card-header"><div><h3>Good to know</h3><p>A few notes about changes.</p></div></div>
+            <div class="card-body">
+              <div class="timeline">
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>Only open slots</strong>
+                  <p>Times already taken by another patient are never offered.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <strong>Status updates</strong>
+                  <p>Your visit will be marked <em>Rescheduled</em> with the new time.</p>
+                </div>
+                <div class="timeline-item">
+                  <span class="timeline-dot dot-amber"></span>
+                  <strong>Notification logged</strong>
+                  <p>The care team sees a mock confirmation of the change.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

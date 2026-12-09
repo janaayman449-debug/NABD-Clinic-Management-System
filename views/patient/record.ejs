@@ -1,0 +1,112 @@
+<%- include('../partials/head', { pageTitle: 'Visit record' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Medical record #<%= record.record_id %></span>
+          <h2><%= formatDateLong(record.appointment_date || record.created_at) %></h2>
+          <p>Signed off by <%= record.doctor_name || 'your care team' %><%= record.doctor_specialization ? ' · ' + record.doctor_specialization : '' %>.</p>
+        </div>
+        <a href="/patient/records" class="btn btn-light"><i class="bi bi-arrow-left"></i> All records</a>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-8">
+          <div class="card app-card mb-4">
+            <div class="card-header app-card-header">
+              <div><h3>Visit summary</h3><p>What was assessed and recommended.</p></div>
+              <% if (record.is_archived) { %><span class="badge badge-soft-slate">Archived</span><% } %>
+            </div>
+            <div class="card-body">
+              <div class="soft-panel mb-3">
+                <div class="soft-panel-head"><i class="bi bi-clipboard2-pulse"></i><strong>Diagnosis</strong></div>
+                <p class="mb-0" style="white-space:pre-wrap;"><%= record.diagnosis %></p>
+              </div>
+              <div class="soft-panel">
+                <div class="soft-panel-head"><i class="bi bi-journal-text"></i><strong>Treatment notes</strong></div>
+                <p class="mb-0" style="white-space:pre-wrap;"><%= record.treatment_notes || 'No additional notes were recorded for this visit.' %></p>
+              </div>
+              <% if (record.attachment_path) { %>
+                <div class="d-flex align-items-center gap-2 mt-3">
+                  <span class="stat-icon icon-blue"><i class="bi bi-paperclip"></i></span>
+                  <div class="flex-grow-1">
+                    <strong class="d-block small">Attached document</strong>
+                    <small class="text-muted">Stored securely and available only to authorised users.</small>
+                  </div>
+                  <a href="/patient/records/<%= record.record_id %>/attachment" class="btn btn-light btn-sm"><i class="bi bi-download"></i> Download</a>
+                </div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="card app-card">
+            <div class="card-header app-card-header">
+              <div><h3>Prescriptions</h3><p>Medicines from this visit.</p></div>
+              <span class="badge badge-soft-blue"><%= prescriptions.length %> item<%= prescriptions.length === 1 ? '' : 's' %></span>
+            </div>
+            <div class="card-body">
+              <% if (!prescriptions.length) { %>
+                <div class="empty-state py-4">
+                  <div class="empty-icon" style="width:52px;height:52px;font-size:1.15rem;"><i class="bi bi-capsule"></i></div>
+                  <h3>No medicines prescribed</h3>
+                  <p class="mb-0">Nothing was prescribed at this visit.</p>
+                </div>
+              <% } else { %>
+                <div class="table-wrap">
+                  <table class="app-table prescription-table">
+                    <thead><tr><th>Medication</th><th>Dosage</th><th>Duration</th><th>Instructions</th></tr></thead>
+                    <tbody>
+                      <% prescriptions.forEach(rx => { %>
+                        <tr>
+                          <td class="row-title"><%= rx.medication %></td>
+                          <td><%= rx.dosage %></td>
+                          <td><%= rx.duration %></td>
+                          <td><%= rx.instructions || '—' %></td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-xl-4">
+          <div class="card app-card sticky-col">
+            <div class="card-header app-card-header"><div><h3>Record details</h3><p>Context for this visit.</p></div></div>
+            <div class="card-body">
+              <div class="detail-grid">
+                <div><small>Patient</small><strong><%= patient.full_name %></strong></div>
+                <div><small>Age</small><strong><%= age %> years</strong></div>
+                <div><small>Doctor</small><strong><%= record.doctor_name || '—' %></strong></div>
+                <div><small>Visit date</small><strong><%= formatDate(record.appointment_date || record.created_at) %></strong></div>
+                <div><small>Appointment time</small><strong><%= record.appointment_time ? formatTime(record.appointment_time) : '—' %></strong></div>
+                <div><small>Recorded</small><strong><%= formatDateTime(record.created_at) %></strong></div>
+                <div><small>Last updated</small><strong><%= formatDateTime(record.updated_at || record.created_at) %></strong></div>
+                <div><small>Status</small><strong><span class="badge <%= record.is_archived ? 'badge-soft-slate' : 'badge-soft-green' %>"><%= record.is_archived ? 'Archived' : 'Active' %></span></strong></div>
+              </div>
+              <div class="divider"></div>
+              <div class="security-note">
+                <i class="bi bi-info-circle"></i>
+                <div>
+                  <strong>History is never deleted</strong>
+                  <p>If a correction is needed, your doctor submits a request that an administrator reviews before the record changes.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<%- include('../partials/head', { pageTitle: 'My appointments' }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Your care calendar</span>
+          <h2>My appointments</h2>
+          <p>Review upcoming visits, revisit past care, or move a booking to a better time.</p>
+        </div>
+        <a href="/patient/appointments/book" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Book a visit</a>
+      </div>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header flex-wrap gap-2">
+          <div class="d-flex gap-2 flex-wrap" role="tablist" aria-label="Appointment scope">
+            <a href="/patient/appointments?scope=upcoming" class="btn btn-sm <%= scope === 'upcoming' ? 'btn-primary' : 'btn-light' %>">
+              Upcoming
+            </a>
+            <a href="/patient/appointments?scope=past" class="btn btn-sm <%= scope === 'past' ? 'btn-primary' : 'btn-light' %>">
+              Past &amp; cancelled
+            </a>
+            <a href="/patient/appointments?scope=all" class="btn btn-sm <%= scope === 'all' ? 'btn-primary' : 'btn-light' %>">
+              All visits
+            </a>
+          </div>
+          <span class="badge badge-soft-green"><%= pager.total %> appointment<%= pager.total === 1 ? '' : 's' %></span>
+        </div>
+        <div class="card-body">
+          <% if (!appointments.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-calendar2-week"></i></div>
+              <h3><%= scope === 'upcoming' ? 'No upcoming visits' : 'Nothing to show here yet' %></h3>
+              <p><%= scope === 'upcoming'
+                ? 'Choose a doctor and a time that suits you — your next visit is a few clicks away.'
+                : 'Appointments you have completed or cancelled will appear here.' %></p>
+              <% if (scope === 'upcoming') { %>
+                <a href="/patient/appointments/book" class="btn btn-primary btn-sm">Book an appointment</a>
+              <% } else { %>
+                <a href="/patient/appointments" class="btn btn-light btn-sm">View upcoming visits</a>
+              <% } %>
+            </div>
+          <% } else { %>
+            <div class="d-flex flex-column gap-3">
+              <% appointments.forEach(appointment => { %>
+                <div class="appointment-card">
+                  <div class="appointment-card-top">
+                    <div class="d-flex gap-3 align-items-center">
+                      <div class="appointment-date-box">
+                        <span class="day"><%= String(new Date(appointment.appointment_date + 'T00:00:00').getDate()).padStart(2, '0') %></span>
+                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }) %></span>
+                      </div>
+                      <div>
+                        <h3><%= appointment.doctor_name %></h3>
+                        <div class="doctor-line"><%= appointment.doctor_specialization %></div>
+                      </div>
+                    </div>
+                    <div class="text-end">
+                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span>
+                      <div class="row-sub mt-1">Appointment #<%= appointment.appointment_id %></div>
+                    </div>
+                  </div>
+                  <div class="appointment-meta">
+                    <span><i class="bi bi-calendar3"></i> <%= formatDateLong(appointment.appointment_date) %></span>
+                    <span><i class="bi bi-clock"></i> <%= formatTime(appointment.appointment_time) %></span>
+                    <span><i class="bi bi-cash-stack"></i> <%= formatMoney(appointment.consultation_fee) %></span>
+                  </div>
+                  <% if (appointment.reason) { %>
+                    <p class="mb-0 small text-muted"><i class="bi bi-chat-left-text"></i> <%= appointment.reason %></p>
+                  <% } %>
+                  <div class="appointment-card-actions">
+                    <% if (['Scheduled', 'Rescheduled'].includes(appointment.status) && appointment.appointment_date >= today) { %>
+                      <a href="/patient/appointments/<%= appointment.appointment_id %>/reschedule" class="btn btn-light btn-sm">
+                        <i class="bi bi-arrow-repeat"></i> Reschedule
+                      </a>
+                      <form action="/patient/appointments/<%= appointment.appointment_id %>/cancel" method="POST" class="m-0" data-confirm="This cancels your appointment with <%= appointment.doctor_name %> on <%= formatDateLong(appointment.appointment_date) %>. The slot will be released and cannot be undone." data-confirm-title="Cancel this appointment?" data-confirm-danger="1" data-confirm-accept="Yes, cancel it">
+                        <%- csrfField() %>
+                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle"></i> Cancel</button>
+                      </form>
+                    <% } %>
+                    <% if (appointment.status === 'Completed') { %>
+                      <a href="/patient/records" class="btn btn-light btn-sm"><i class="bi bi-file-medical"></i> Visit record</a>
+                    <% } %>
+                    <% if (appointment.invoice_id) { %>
+                      <a href="/patient/invoices/<%= appointment.invoice_id %>" class="btn btn-light btn-sm"><i class="bi bi-receipt"></i> <%= appointment.invoice_number %></a>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/patient/appointments' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

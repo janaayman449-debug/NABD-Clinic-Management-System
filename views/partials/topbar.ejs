@@ -1,0 +1,34 @@
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="icon-btn d-lg-none" type="button" data-sidebar-open aria-label="Open navigation">
+      <i class="bi bi-list"></i>
+    </button>
+    <div class="page-heading">
+      <h1><%= typeof pageTitle !== 'undefined' ? pageTitle : 'NABD Clinic' %></h1>
+      <p><%= new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) %></p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <% if (role === 'patient') { %>
+      <a class="topbar-link d-none d-md-inline-flex" href="/patient/appointments/book"><i class="bi bi-plus-circle"></i> Book a visit</a>
+    <% } else if (role === 'receptionist' || role === 'admin') { %>
+      <a class="topbar-link d-none d-md-inline-flex" href="/appointments/new"><i class="bi bi-plus-circle"></i> New appointment</a>
+    <% } else if (role === 'billing') { %>
+      <a class="topbar-link d-none d-md-inline-flex" href="/billing/invoices/generate"><i class="bi bi-receipt"></i> Generate invoice</a>
+    <% } else if (role === 'doctor') { %>
+      <a class="topbar-link d-none d-md-inline-flex" href="/doctor/schedule"><i class="bi bi-clock"></i> My availability</a>
+    <% } %>
+    <a class="icon-btn notification-btn" href="<%= role === 'patient' ? '/patient/notifications' : '/notifications' %>" aria-label="Notifications" title="Notifications">
+      <i class="bi bi-bell"></i>
+      <% if (typeof unreadNotificationCount !== 'undefined' && unreadNotificationCount > 0) { %><span class="notification-dot"></span><% } %>
+    </a>
+    <a class="user-chip" href="/profile" title="Open my profile">
+      <span class="avatar"><%= initials(currentUser ? currentUser.full_name : 'NABD') %></span>
+      <span class="user-chip-copy d-none d-sm-flex">
+        <strong><%= currentUser ? currentUser.full_name : 'NABD' %></strong>
+        <small><%= roleLabels[role] || 'Guest' %></small>
+      </span>
+      <i class="bi bi-chevron-down d-none d-sm-inline"></i>
+    </a>
+  </div>
+</header>

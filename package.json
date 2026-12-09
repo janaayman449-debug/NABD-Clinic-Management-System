@@ -1,0 +1,42 @@
+{
+  "name": "nabd-clinic-management",
+  "version": "2.0.0",
+  "description": "NABD Clinic Management System - Phase 2 full-stack implementation",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "seed": "node database/seed.js",
+    "check": "node tests/compile-check.js",
+    "test": "node tests/run-tests.js"
+  },
+  "keywords": [
+    "clinic",
+    "management",
+    "healthcare",
+    "NABD",
+    "express",
+    "sqlite",
+    "mvc"
+  ],
+  "author": "NABD Clinic Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.10.0",
+    "bootstrap": "^5.3.3",
+    "bootstrap-icons": "^1.11.3",
+    "connect-flash": "^0.1.1",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "express-validator": "^7.2.1",
+    "multer": "^1.4.5-lts.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}
