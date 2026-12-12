@@ -88,15 +88,16 @@ class MedicalRecord {
   static create(data) {
     const info = MedicalRecord.db().prepare(
       `INSERT INTO MedicalRecords
-       (patient_id, doctor_id, appointment_id, diagnosis, treatment_notes, attachment_path, is_archived)
-       VALUES (@patient_id, @doctor_id, @appointment_id, @diagnosis, @treatment_notes, @attachment_path, 0)`
+       (patient_id, doctor_id, appointment_id, diagnosis, treatment_notes, attachment_path, branch_id, is_archived)
+       VALUES (@patient_id, @doctor_id, @appointment_id, @diagnosis, @treatment_notes, @attachment_path, @branch_id, 0)`
     ).run({
       patient_id: data.patient_id,
       doctor_id: data.doctor_id || null,
       appointment_id: data.appointment_id || null,
       diagnosis: data.diagnosis,
       treatment_notes: data.treatment_notes || null,
-      attachment_path: data.attachment_path || null
+      attachment_path: data.attachment_path || null,
+      branch_id: data.branch_id || 1
     });
     return MedicalRecord.findById(info.lastInsertRowid);
   }

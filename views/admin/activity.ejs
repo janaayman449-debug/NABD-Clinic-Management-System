@@ -8,40 +8,40 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Audit trail</span>
-          <h2>Activity log</h2>
-          <p>Every account, appointment, clinical and billing action is recorded in order of occurrence.</p>
+          <span class="eyebrow"><%= tt("Audit trail") %></span>
+          <h2><%= tt("Activity log") %></h2>
+          <p><%= tt("Every account, appointment, clinical and billing action is recorded in order of occurrence.") %></p>
         </div>
-        <a href="/admin" class="btn btn-light"><i class="bi bi-arrow-left"></i> Overview</a>
+        <a href="/admin" class="btn btn-light"><i class="bi bi-arrow-left"></i> <%= tt("Overview") %></a>
       </div>
 
       <div class="card app-card">
         <div class="card-header app-card-header">
-          <div><h3>Recorded events</h3><p><%= pager.total %> event<%= pager.total === 1 ? '' : 's' %> in the audit trail.</p></div>
-          <span class="badge badge-soft-slate"><i class="bi bi-list-check"></i> Newest first</span>
+          <div><h3><%= tt("Recorded events") %></h3><p><%= pager.total %> <%= plural(pager.total, t('common.event'), t('common.events')) %> <%= tt("in the audit trail.") %></p></div>
+          <span class="badge badge-soft-slate"><i class="bi bi-list-check"></i> <%= tt("Newest first") %></span>
         </div>
         <div class="card-body">
           <% if (!logs.length) { %>
             <div class="empty-state">
               <div class="empty-icon"><i class="bi bi-list-check"></i></div>
-              <h3>No activity recorded</h3>
-              <p class="mb-0">Actions performed in the system will appear here.</p>
+              <h3><%= tt("No activity recorded") %></h3>
+              <p class="mb-0"><%= tt("Actions performed in the system will appear here.") %></p>
             </div>
           <% } else { %>
             <div class="table-wrap">
               <table class="app-table">
-                <thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Description</th><th>IP address</th></tr></thead>
+                <thead><tr><th><%= tt("When") %></th><th><%= tt("User") %></th><th><%= tt("Action") %></th><th><%= tt("Entity") %></th><th><%= tt("Description") %></th><th><%= tt("IP address") %></th></tr></thead>
                 <tbody>
                   <% logs.forEach(log => { %>
                     <tr>
                       <td class="row-title"><%= formatDateTime(log.created_at) %><div class="row-sub">#<%= log.log_id %></div></td>
                       <td>
-                        <span class="row-title d-block"><%= log.user_name || 'System' %></span>
+                        <span class="row-title d-block"><%= log.user_name || tt("System") %></span>
                         <% if (log.user_role) { %><span class="row-sub"><%= roleLabels[log.user_role] || log.user_role %></span><% } %>
                       </td>
-                      <td><span class="badge badge-soft-blue"><%= log.action %></span></td>
-                      <td><%= log.entity_type || '—' %><% if (log.entity_id) { %><div class="row-sub">#<%= log.entity_id %></div><% } %></td>
-                      <td><%= log.description || '—' %></td>
+                      <td><span class="badge badge-soft-blue"><%= auditActionLabel(log.action) %></span></td>
+                      <td><%= log.entity_type ? entityTypeLabel(log.entity_type) : '—' %><% if (log.entity_id) { %><div class="row-sub">#<%= log.entity_id %></div><% } %></td>
+                      <td><%= log.description ? tt(log.description) : '—' %></td>
                       <td class="row-sub"><%= log.ip_address || '—' %></td>
                     </tr>
                   <% }) %>

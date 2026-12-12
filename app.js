@@ -12,11 +12,22 @@ const flash = require('connect-flash');
 const { getDatabase, projectRoot } = require('./config/db');
 const { seedIfEmpty } = require('./database/seed');
 const notificationService = require('./services/notificationService');
+const reminderScheduler = require('./services/reminderScheduler');
+const backupService = require('./services/backupService');
 const { sessionContext } = require('./middleware/auth');
+const { i18n, setLanguage } = require('./middleware/i18n');
 const { csrfProtection } = require('./middleware/csrf');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const { ROLES, ROLE_LABELS, ROLE_HOME, CURRENCY } = require('./config/constants');
 const helpers = require('./utils/helpers');
+
+const sessionSecret = process.env.SESSION_SECRET || '';
+if (process.env.NODE_ENV === 'production' && sessionSecret.length < 32) {
+  throw new Error('SESSION_SECRET must be set to at least 32 characters in production.');
+}
+if (!sessionSecret) {
+  console.warn('SESSION_SECRET is not set. A development-only fallback secret is in use.');
+}
 
 const app = express();
 
@@ -30,6 +41,10 @@ app.use((req, res, next) => {
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
   next();
 });
 
@@ -41,14 +56,14 @@ app.use('/vendor/bootstrap-icons', express.static(path.join(projectRoot, 'node_m
 
 app.use(session({
   name: 'nabd.sid',
-  secret: process.env.SESSION_SECRET || 'nabd-clinic-demo-session-secret-change-in-production',
+  secret: sessionSecret || 'nabd-clinic-demo-session-secret-change-in-production',
   resave: false,
   saveUninitialized: false,
   rolling: true,
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production' && process.env.HTTPS === '1',
+    secure: process.env.HTTPS === '1' || (process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE !== '0'),
     maxAge: 30 * 60 * 1000
   }
 }));
@@ -73,6 +88,9 @@ app.use((req, res, next) => {
   next();
 });
 
+app.use(i18n);
+app.get('/language/:lang', setLanguage);
+
 app.use(csrfProtection);
 
 app.use('/', require('./routes/public'));
@@ -86,6 +104,7 @@ app.use('/appointments', require('./routes/appointments'));
 app.use('/doctor', require('./routes/doctor'));
 app.use('/records', require('./routes/records'));
 app.use('/billing', require('./routes/billing'));
+app.use('/reports', require('./routes/reports'));
 app.use('/notifications', require('./routes/notifications'));
 app.use('/admin', require('./routes/admin'));
 app.use('/api', require('./routes/api'));
@@ -107,6 +126,8 @@ function start(port = defaultPort()) {
   getDatabase();
   seedIfEmpty();
   notificationService.initialize();
+  reminderScheduler.start();
+  backupService.startScheduler();
   const server = app.listen(port, () => {
     const address = server.address();
     const actualPort = typeof address === 'object' && address ? address.port : port;

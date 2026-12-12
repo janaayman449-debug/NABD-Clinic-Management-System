@@ -14,6 +14,7 @@
 const Database = require('better-sqlite3');
 const fs = require('fs');
 const path = require('path');
+const { applyMigrations } = require('../database/migrations');
 
 let db = null;
 
@@ -39,6 +40,7 @@ function getDatabase() {
   if (db) return db;
 
   const dbPath = resolveDatabasePath();
+  const existed = fs.existsSync(dbPath);
   fs.mkdirSync(path.dirname(dbPath), { recursive: true });
 
   db = new Database(dbPath);
@@ -48,6 +50,17 @@ function getDatabase() {
   db.pragma('synchronous = NORMAL');
 
   applySchema(db);
+  const migrationResult = applyMigrations(db, {
+    projectRoot,
+    dbPath,
+    existingDatabase: existed
+  });
+  if (migrationResult.backup) {
+    console.log(`Database migrated safely. Pre-migration backup: ${migrationResult.backup}`);
+  }
+  if (migrationResult.applied.length) {
+    console.log(`Applied migrations: ${migrationResult.applied.join(', ')}`);
+  }
 
   return db;
 }

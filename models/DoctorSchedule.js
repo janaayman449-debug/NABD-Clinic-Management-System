@@ -29,25 +29,27 @@ class DoctorSchedule {
     ).get(doctorId, day) || null;
   }
 
-  static upsert({ doctor_id, day_of_week, start_time, end_time, is_available = 1 }) {
+  static upsert({ doctor_id, day_of_week, start_time, end_time, is_available = 1, branch_id = 1 }) {
     DoctorSchedule.db().prepare(
-      `INSERT INTO DoctorSchedules (doctor_id, day_of_week, start_time, end_time, is_available)
-       VALUES (@doctor_id, @day_of_week, @start_time, @end_time, @is_available)
+      `INSERT INTO DoctorSchedules (doctor_id, day_of_week, start_time, end_time, is_available, branch_id)
+       VALUES (@doctor_id, @day_of_week, @start_time, @end_time, @is_available, @branch_id)
        ON CONFLICT(doctor_id, day_of_week) DO UPDATE SET
          start_time = excluded.start_time,
          end_time = excluded.end_time,
          is_available = excluded.is_available,
+         branch_id = excluded.branch_id,
          updated_at = CURRENT_TIMESTAMP`
     ).run({
       doctor_id,
       day_of_week,
       start_time,
       end_time,
-      is_available: is_available ? 1 : 0
+      is_available: is_available ? 1 : 0,
+      branch_id: branch_id || 1
     });
   }
 
-  static saveWeek(doctorId, dayRows) {
+  static saveWeek(doctorId, dayRows, branchId = 1) {
     const db = DoctorSchedule.db();
     const tx = db.transaction(() => {
       for (const day of DAYS) {
@@ -66,7 +68,8 @@ class DoctorSchedule {
           day_of_week: day,
           start_time: row.start_time,
           end_time: row.end_time,
-          is_available: 1
+          is_available: 1,
+          branch_id: branchId
         });
       }
     });

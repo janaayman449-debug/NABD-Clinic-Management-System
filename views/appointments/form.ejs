@@ -8,71 +8,71 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow"><%= mode === 'create' ? 'New booking' : 'Change of plans' %></span>
-          <h2><%= mode === 'create' ? 'Book an appointment' : 'Reschedule appointment' %></h2>
-          <p><%= mode === 'create' ? 'Reserve a real 30-minute slot from the doctor’s working hours.' : 'Choose a new open slot. The patient is notified through the mock gateway.' %></p>
+          <span class="eyebrow"><%= mode === 'create' ? tt("New booking") : tt("Change of plans") %></span>
+          <h2><%= mode === 'create' ? tt("Book an appointment") : tt("Reschedule appointment") %></h2>
+          <p><%= mode === 'create' ? tt("Reserve a real 30-minute slot from the doctor’s working hours.") : tt("Choose a new open slot. The patient is notified through the mock gateway.") %></p>
         </div>
-        <a href="<%= mode === 'create' ? '/appointments' : (typeof formAction !== 'undefined' && formAction.startsWith('/doctor') ? '/doctor/appointments' : '/appointments/' + appointment.appointment_id) %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> Back</a>
+        <a href="<%= mode === 'create' ? '/appointments' : (typeof formAction !== 'undefined' && formAction.startsWith('/doctor') ? '/doctor/appointments' : '/appointments/' + appointment.appointment_id) %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> <%= tt("Back") %></a>
       </div>
 
       <div class="row g-4">
         <div class="col-xl-8">
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Appointment details</h3><p>Availability is checked against the live schedule.</p></div>
-              <% if (mode !== 'create') { %><span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span><% } %>
+              <div><h3><%= tt("Appointment details") %></h3><p><%= tt("Availability is checked against the live schedule.") %></p></div>
+              <% if (mode !== 'create') { %><span class="badge <%= statusBadgeClass(appointment.status) %>"><%= statusLabel(appointment.status) %></span><% } %>
             </div>
             <div class="card-body">
-              <% if (errors.form || message) { %>
+              <% if (errors.form || locals.message) { %>
                 <div class="alert alert-danger app-alert" role="alert">
-                  <i class="bi bi-exclamation-octagon-fill"></i><span><%= errors.form || message %></span>
+                  <i class="bi bi-exclamation-octagon-fill"></i><span><%= errors.form || locals.message %></span>
                 </div>
               <% } %>
 
               <% if (mode !== 'create') { %>
                 <div class="soft-panel mb-4">
-                  <div class="soft-panel-head"><i class="bi bi-calendar2-week"></i><strong>Current booking #<%= appointment.appointment_id %></strong></div>
+                  <div class="soft-panel-head"><i class="bi bi-calendar2-week"></i><strong><%= tt("Current booking #") %><%= appointment.appointment_id %></strong></div>
                   <div class="detail-grid">
-                    <div><small>Patient</small><strong><%= appointment.patient_name %></strong></div>
-                    <div><small>Doctor</small><strong><%= appointment.doctor_name %></strong></div>
-                    <div><small>Date</small><strong><%= formatDateLong(appointment.appointment_date) %></strong></div>
-                    <div><small>Time</small><strong><%= formatTime(appointment.appointment_time) %></strong></div>
+                    <div><small><%= tt("Patient") %></small><strong><%= appointment.patient_name %></strong></div>
+                    <div><small><%= tt("Doctor") %></small><strong><%= appointment.doctor_name %></strong></div>
+                    <div><small><%= tt("Date") %></small><strong><%= formatDateLong(appointment.appointment_date) %></strong></div>
+                    <div><small><%= tt("Time") %></small><strong><%= formatTime(appointment.appointment_time) %></strong></div>
                   </div>
                 </div>
               <% } %>
 
-              <form action="<%= typeof formAction !== 'undefined' ? formAction : (mode === 'create' ? '/appointments' : '/appointments/' + appointment.appointment_id + '/reschedule') %>" method="POST" class="app-form" data-loading data-loading-label="<%= mode === 'create' ? 'Booking…' : 'Saving…' %>" novalidate>
+              <form action="<%= typeof formAction !== 'undefined' ? formAction : (mode === 'create' ? '/appointments' : '/appointments/' + appointment.appointment_id + '/reschedule') %>" method="POST" class="app-form" data-loading data-loading-label="<%= mode === 'create' ? tt('Booking…') : tt('Saving…') %>" novalidate>
                 <%- csrfField() %>
 
                 <div data-slot-picker data-exclude="<%= mode === 'create' ? '' : appointment.appointment_id %>">
                   <div class="row g-3">
                     <div class="col-md-6">
                       <% if (mode === 'create') { %>
-                        <label class="form-label required" for="patient_id">Patient</label>
+                        <label class="form-label required" for="patient_id"><%= tt("Patient") %></label>
                         <select class="form-select <%= errors.patient_id ? 'is-invalid' : '' %>" id="patient_id" name="patient_id" required>
-                          <option value="">Choose a patient…</option>
+                          <option value=""><%= tt("Choose a patient…") %></option>
                           <% patients.forEach(patient => { %>
-                            <option value="<%= patient.patient_id %>" <%= String(form.patient_id) === String(patient.patient_id) ? 'selected' : '' %>><%= patient.full_name %> · <%= patient.contact_number %></option>
+                            <option value="<%= patient.patient_id %>" <%= String(form.patient_id) === String(patient.patient_id) ? 'selected' : '' %>><%= bidi(patient.full_name) %> · <%= bidi(patient.contact_number) %></option>
                           <% }) %>
                         </select>
-                        <% if (errors.patient_id) { %><div class="invalid-feedback"><%= errors.patient_id %></div><% } %>
-                        <div class="form-text">Not listed? <a href="/patients/new">Register a new patient</a>.</div>
+                        <% if (errors.patient_id) { %><div class="invalid-feedback"><%= tt(errors.patient_id) %></div><% } %>
+                        <div class="form-text"><%= tt("Not listed?") %> <a href="/patients/new"><%= tt("Register a new patient") %></a>.</div>
                       <% } else { %>
-                        <label class="form-label">Patient</label>
+                        <label class="form-label"><%= tt("Patient") %></label>
                         <input type="text" class="form-control" value="<%= appointment.patient_name %>" disabled>
                         <input type="hidden" name="patient_id" value="<%= form.patient_id %>">
                       <% } %>
                     </div>
                     <div class="col-md-6">
-                      <label class="form-label required" for="doctor_id">Doctor</label>
+                      <label class="form-label required" for="doctor_id"><%= tt("Doctor") %></label>
                       <% if (mode === 'create') { %>
                         <select class="form-select <%= errors.doctor_id ? 'is-invalid' : '' %>" id="doctor_id" name="doctor_id" data-doctor-select required>
-                          <option value="">Choose a doctor…</option>
+                          <option value=""><%= tt("Choose a doctor…") %></option>
                           <% doctors.forEach(doctor => { %>
                             <option value="<%= doctor.doctor_id %>" <%= String(form.doctor_id) === String(doctor.doctor_id) ? 'selected' : '' %>><%= doctor.full_name %> — <%= doctor.specialization %> (<%= formatMoney(doctor.consultation_fee) %>)</option>
                           <% }) %>
                         </select>
-                        <% if (errors.doctor_id) { %><div class="invalid-feedback"><%= errors.doctor_id %></div><% } %>
+                        <% if (errors.doctor_id) { %><div class="invalid-feedback"><%= tt(errors.doctor_id) %></div><% } %>
                       <% } else { %>
                         <select class="form-select" id="doctor_id" data-doctor-select disabled>
                           <% doctors.forEach(doctor => { %>
@@ -80,34 +80,34 @@
                           <% }) %>
                         </select>
                         <input type="hidden" name="doctor_id" value="<%= form.doctor_id %>">
-                        <div class="form-text">The doctor cannot be changed during a reschedule.</div>
+                        <div class="form-text"><%= tt("The doctor cannot be changed during a reschedule.") %></div>
                       <% } %>
                     </div>
                     <div class="col-md-5">
-                      <label class="form-label required" for="appointment_date">Date</label>
+                      <label class="form-label required" for="appointment_date"><%= tt("Date") %></label>
                       <input type="date" class="form-control <%= errors.appointment_date ? 'is-invalid' : '' %>" id="appointment_date" name="appointment_date" value="<%= form.appointment_date %>" min="<%= today %>" max="<%= maxDate %>" data-date-input required>
-                      <% if (errors.appointment_date) { %><div class="invalid-feedback"><%= errors.appointment_date %></div><% } %>
+                      <% if (errors.appointment_date) { %><div class="invalid-feedback"><%= tt(errors.appointment_date) %></div><% } %>
                     </div>
                     <div class="col-md-7">
-                      <label class="form-label" for="reason">Reason for visit</label>
-                      <input type="text" class="form-control" id="reason" name="reason" value="<%= form.reason || '' %>" maxlength="500" placeholder="Brief note (optional)">
+                      <label class="form-label" for="reason"><%= tt("Reason for visit") %></label>
+                      <input type="text" class="form-control" id="reason" name="reason" value="<%= form.reason || '' %>" maxlength="500" placeholder="<%= tt("Brief note (optional)") %>">
                     </div>
                   </div>
 
-                  <div class="form-section-title"><i class="bi bi-clock-history"></i> Available times</div>
+                  <div class="form-section-title"><i class="bi bi-clock-history"></i> <%= tt("Available times") %></div>
                   <div class="slot-meta" data-slot-meta></div>
                   <div class="slot-picker" data-slot-list>
-                    <span class="slot-empty">Choose a doctor and a date to see available times.</span>
+                    <span class="slot-empty"><%= tt("Choose a doctor and a date to see available times.") %></span>
                   </div>
                   <div class="slot-meta mt-2" data-slot-text hidden></div>
                   <input type="hidden" name="appointment_time" value="<%= form.appointment_time || '' %>" data-time-input>
-                  <% if (errors.appointment_time) { %><div class="text-danger small mt-1"><%= errors.appointment_time %></div><% } %>
+                  <% if (errors.appointment_time) { %><div class="text-danger small mt-1"><%= tt(errors.appointment_time) %></div><% } %>
                   <div data-slot-alternatives></div>
                 </div>
 
                 <% if (alternatives && alternatives.length) { %>
                   <div class="soft-panel mt-3">
-                    <div class="soft-panel-head"><i class="bi bi-stars"></i><strong>Nearest available slots</strong></div>
+                    <div class="soft-panel-head"><i class="bi bi-stars"></i><strong><%= tt("Nearest available slots") %></strong></div>
                     <div class="d-flex flex-wrap gap-2">
                       <% alternatives.forEach(alt => { %>
                         <% if (mode === 'create') { %>
@@ -121,8 +121,8 @@
                 <% } %>
 
                 <div class="form-actions">
-                  <button type="submit" class="btn btn-primary"><i class="bi <%= mode === 'create' ? 'bi-calendar-check' : 'bi-arrow-repeat' %>"></i> <%= mode === 'create' ? 'Confirm booking' : 'Confirm new time' %></button>
-                  <a href="<%= mode === 'create' ? '/appointments' : '/appointments/' + appointment.appointment_id %>" class="btn btn-light">Cancel</a>
+                  <button type="submit" class="btn btn-primary"><i class="bi <%= mode === 'create' ? 'bi-calendar-check' : 'bi-arrow-repeat' %>"></i> <%= mode === 'create' ? tt("Confirm booking") : tt("Confirm new time") %></button>
+                  <a href="<%= mode === 'create' ? '/appointments' : '/appointments/' + appointment.appointment_id %>" class="btn btn-light"><%= tt("Cancel") %></a>
                 </div>
               </form>
             </div>
@@ -131,28 +131,28 @@
 
         <div class="col-xl-4">
           <div class="card app-card sticky-col">
-            <div class="card-header app-card-header"><div><h3>Booking rules</h3><p>How NABD keeps the calendar clean.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Booking rules") %></h3><p><%= tt("How NABD keeps the calendar clean.") %></p></div></div>
             <div class="card-body">
               <div class="timeline">
                 <div class="timeline-item">
                   <span class="timeline-dot"></span>
-                  <strong>30-minute slots</strong>
-                  <p>Only open times inside the doctor’s working hours are offered.</p>
+                  <strong><%= tt("30-minute slots") %></strong>
+                  <p><%= tt("Only open times inside the doctor’s working hours are offered.") %></p>
                 </div>
                 <div class="timeline-item">
                   <span class="timeline-dot"></span>
-                  <strong>No double booking</strong>
-                  <p>A doctor and a patient can each hold only one active booking per slot.</p>
+                  <strong><%= tt("No double booking") %></strong>
+                  <p><%= tt("A doctor and a patient can each hold only one active booking per slot.") %></p>
                 </div>
                 <div class="timeline-item">
                   <span class="timeline-dot dot-amber"></span>
-                  <strong>Patient notification</strong>
-                  <p>Every booking and reschedule triggers a mock confirmation message.</p>
+                  <strong><%= tt("Patient notification") %></strong>
+                  <p><%= tt("Every booking and reschedule triggers a mock confirmation message.") %></p>
                 </div>
                 <div class="timeline-item">
                   <span class="timeline-dot"></span>
-                  <strong>Cancelled slots reopen</strong>
-                  <p>Cancelling never deletes the appointment; it releases the slot.</p>
+                  <strong><%= tt("Cancelled slots reopen") %></strong>
+                  <p><%= tt("Cancelling never deletes the appointment; it releases the slot.") %></p>
                 </div>
               </div>
             </div>

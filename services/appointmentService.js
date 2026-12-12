@@ -112,6 +112,7 @@ function validateBooking({ patientId, doctorId, dateISO, time, excludeAppointmen
 
 function bookAppointment({ patientId, doctorId, dateISO, time, reason, createdBy }) {
   validateBooking({ patientId, doctorId, dateISO, time });
+  const doctor = Doctor.findById(doctorId);
   const db = getDatabase();
   let appointment;
   try {
@@ -123,7 +124,8 @@ function bookAppointment({ patientId, doctorId, dateISO, time, reason, createdBy
         appointment_time: String(time).slice(0, 5),
         status: 'Scheduled',
         reason,
-        created_by: createdBy
+        created_by: createdBy,
+        branch_id: doctor?.branch_id || 1
       });
       return appointment;
     });
@@ -184,7 +186,7 @@ function cancelAppointment(appointmentId, reason = null) {
   if (current.status === 'Cancelled') {
     throw new AppointmentError('This appointment is already cancelled.', 'ALREADY_CANCELLED');
   }
-  const updated = Appointment.updateStatus(appointmentId, 'Cancelled');
+  Appointment.updateStatus(appointmentId, 'Cancelled', reason || null);
   if (reason) Appointment.updateNotes(appointmentId, `${current.reason ? `${current.reason} | ` : ''}Cancellation: ${reason}`);
   const finalAppointment = Appointment.findById(appointmentId);
   appointmentEvents.emit('appointment:cancelled', finalAppointment);

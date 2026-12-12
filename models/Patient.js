@@ -22,10 +22,18 @@ class Patient {
     return Patient.db().prepare('SELECT * FROM Patients WHERE contact_number = ?').get(contactNumber) || null;
   }
 
-  /** Duplicate detection for FR-02.3. */
-  static findDuplicate({ fullName, dateOfBirth, contactNumber, email }) {
-    const clauses = ['contact_number = @contactNumber'];
-    const params = { contactNumber };
+  /** Duplicate detection for FR-02.3 — phone, national ID, name+DOB, email. */
+  static findDuplicate({ fullName, dateOfBirth, contactNumber, email, nationalId }) {
+    const clauses = [];
+    const params = {};
+    if (contactNumber) {
+      clauses.push('contact_number = @contactNumber');
+      params.contactNumber = contactNumber;
+    }
+    if (nationalId) {
+      clauses.push('national_id = @nationalId');
+      params.nationalId = nationalId;
+    }
     if (fullName && dateOfBirth) {
       clauses.push('(full_name = @fullName COLLATE NOCASE AND date_of_birth = @dateOfBirth)');
       params.fullName = fullName;
@@ -35,6 +43,7 @@ class Patient {
       clauses.push('(email = @email COLLATE NOCASE)');
       params.email = email;
     }
+    if (!clauses.length) return null;
     return Patient.db().prepare(
       `SELECT * FROM Patients WHERE ${clauses.join(' OR ')} ORDER BY patient_id LIMIT 1`
     ).get(params) || null;
@@ -44,9 +53,9 @@ class Patient {
     const info = Patient.db().prepare(
       `INSERT INTO Patients
        (user_id, full_name, date_of_birth, gender, contact_number, email, address,
-        emergency_contact_name, emergency_contact_phone, is_active)
+        emergency_contact_name, emergency_contact_phone, national_id, registration_source, is_active)
        VALUES (@user_id, @full_name, @date_of_birth, @gender, @contact_number, @email, @address,
-               @emergency_contact_name, @emergency_contact_phone, @is_active)`
+               @emergency_contact_name, @emergency_contact_phone, @national_id, @registration_source, @is_active)`
     ).run({
       user_id: data.user_id || null,
       full_name: data.full_name,
@@ -57,6 +66,8 @@ class Patient {
       address: data.address || null,
       emergency_contact_name: data.emergency_contact_name || null,
       emergency_contact_phone: data.emergency_contact_phone || null,
+      national_id: data.national_id || null,
+      registration_source: data.registration_source || 'staff',
       is_active: data.is_active === 0 ? 0 : 1
     });
     return Patient.findById(info.lastInsertRowid);
@@ -65,7 +76,7 @@ class Patient {
   static update(patientId, data) {
     const allowed = [
       'full_name', 'date_of_birth', 'gender', 'contact_number', 'email', 'address',
-      'emergency_contact_name', 'emergency_contact_phone', 'is_active'
+      'emergency_contact_name', 'emergency_contact_phone', 'national_id', 'is_active'
     ];
     const entries = Object.entries(data).filter(([key, value]) => allowed.includes(key) && value !== undefined);
     if (!entries.length) return Patient.findById(patientId);
@@ -89,10 +100,10 @@ class Patient {
     if (q) {
       const numericId = /^\d+$/.test(String(q).trim());
       if (numericId) {
-        where.push('(p.patient_id = @id OR p.full_name LIKE @search OR p.contact_number LIKE @search OR IFNULL(p.email,\'\') LIKE @search)');
+        where.push('(p.patient_id = @id OR p.full_name LIKE @search OR p.contact_number LIKE @search OR IFNULL(p.email,\'\') LIKE @search OR IFNULL(p.national_id,\'\') LIKE @search)');
         params.id = Number(q);
       } else {
-        where.push('(p.full_name LIKE @search OR p.contact_number LIKE @search OR IFNULL(p.email,\'\') LIKE @search)');
+        where.push('(p.full_name LIKE @search OR p.contact_number LIKE @search OR IFNULL(p.email,\'\') LIKE @search OR IFNULL(p.national_id,\'\') LIKE @search)');
       }
       params.search = `%${q}%`;
     }
@@ -114,7 +125,7 @@ class Patient {
     const where = ['p.is_active = 1'];
     const params = {};
     if (q) {
-      where.push('(p.full_name LIKE @search OR p.contact_number LIKE @search OR CAST(p.patient_id AS TEXT) = @exact)');
+      where.push('(p.full_name LIKE @search OR p.contact_number LIKE @search OR IFNULL(p.national_id,\'\') LIKE @search OR CAST(p.patient_id AS TEXT) = @exact)');
       params.search = `%${q}%`;
       params.exact = String(q).trim();
     }

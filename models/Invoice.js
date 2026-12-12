@@ -91,9 +91,11 @@ class Invoice {
     const info = Invoice.db().prepare(
       `INSERT INTO Invoices
        (invoice_number, appointment_id, patient_id, doctor_id, insurance_id,
-        total_amount, discount_amount, insurance_amount, payable_amount, status, notes)
+        total_amount, discount_amount, insurance_amount, payable_amount, status, notes,
+        branch_id, subtotal, tax_rate, tax_amount)
        VALUES (@invoice_number, @appointment_id, @patient_id, @doctor_id, @insurance_id,
-               @total_amount, @discount_amount, @insurance_amount, @payable_amount, @status, @notes)`
+               @total_amount, @discount_amount, @insurance_amount, @payable_amount, @status, @notes,
+               @branch_id, @subtotal, @tax_rate, @tax_amount)`
     ).run({
       invoice_number: data.invoice_number,
       appointment_id: data.appointment_id,
@@ -105,7 +107,11 @@ class Invoice {
       insurance_amount: data.insurance_amount || 0,
       payable_amount: data.payable_amount,
       status: data.status || 'Pending',
-      notes: data.notes || null
+      notes: data.notes || null,
+      branch_id: data.branch_id || 1,
+      subtotal: data.subtotal == null ? data.total_amount : data.subtotal,
+      tax_rate: data.tax_rate || 0,
+      tax_amount: data.tax_amount || 0
     });
     return Invoice.findById(info.lastInsertRowid);
   }
@@ -115,6 +121,10 @@ class Invoice {
       `UPDATE Invoices
        SET discount_amount = @discount_amount, insurance_id = @insurance_id,
            insurance_amount = @insurance_amount, payable_amount = @payable_amount,
+           total_amount = COALESCE(@total_amount, total_amount),
+           subtotal = COALESCE(@subtotal, subtotal),
+           tax_rate = COALESCE(@tax_rate, tax_rate),
+           tax_amount = COALESCE(@tax_amount, tax_amount),
            status = @status, notes = @notes, updated_at = CURRENT_TIMESTAMP
        WHERE invoice_id = @invoice_id`
     ).run({
@@ -122,6 +132,10 @@ class Invoice {
       insurance_id: data.insurance_id || null,
       insurance_amount: data.insurance_amount,
       payable_amount: data.payable_amount,
+      total_amount: data.total_amount == null ? null : data.total_amount,
+      subtotal: data.subtotal == null ? null : data.subtotal,
+      tax_rate: data.tax_rate == null ? null : data.tax_rate,
+      tax_amount: data.tax_amount == null ? null : data.tax_amount,
       status: data.status,
       notes: data.notes || null,
       invoice_id: invoiceId

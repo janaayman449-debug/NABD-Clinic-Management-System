@@ -1,20 +1,22 @@
 <%- include('../partials/head', { pageTitle: 'Something went wrong', bodyClass: 'error-body' }) %>
+<% const signedInUser = typeof currentUser !== 'undefined' ? currentUser : null; %>
+<% const homes = typeof roleHome !== 'undefined' ? roleHome : {}; %>
 <div class="error-shell">
   <a href="/" class="brand-link brand-link-light error-brand">
     <img src="/assets/images/logo.svg" alt="" class="brand-mark">
-    <span class="brand-copy"><strong>NABD</strong><small>Clinic</small></span>
+    <span class="brand-copy"><strong>NABD</strong><small><%= tt("Clinic") %></small></span>
   </a>
   <div class="error-card">
     <span class="error-code">500</span>
     <div class="error-icon"><i class="bi bi-heart-pulse"></i></div>
-    <h1>We hit an unexpected snag.</h1>
-    <p><%= typeof message !== 'undefined' && message ? message : 'The clinic system could not complete that request. Please try again.' %></p>
+    <h1><%= tt("We hit an unexpected snag.") %></h1>
+    <p><%= typeof message !== 'undefined' && message ? message : tt("The clinic system could not complete that request. Please try again.") %></p>
     <div class="error-actions">
-      <a class="btn btn-primary" href="<%= currentUser ? (roleHome[role] || '/') : '/' %>"><i class="bi bi-arrow-clockwise"></i> Return to safety</a>
-      <a class="btn btn-light" href="/">Home page</a>
+      <a class="btn btn-primary" href="<%= signedInUser ? (homes[role] || '/') : '/' %>"><i class="bi bi-arrow-clockwise"></i> <%= tt("Return to safety") %></a>
+      <a class="btn btn-light" href="/"><%= tt("Home page") %></a>
     </div>
   </div>
-  <p class="error-foot">If this keeps happening, contact the clinic administrator.</p>
+  <p class="error-foot"><%= tt("If this keeps happening, contact the clinic administrator.") %></p>
 </div>
 <%- include('../partials/scripts') %>
 </body>

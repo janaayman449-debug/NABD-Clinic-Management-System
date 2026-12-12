@@ -8,40 +8,40 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Your care calendar</span>
-          <h2>My appointments</h2>
-          <p>Review upcoming visits, revisit past care, or move a booking to a better time.</p>
+          <span class="eyebrow"><%= tt("Your care calendar") %></span>
+          <h2><%= tt("My appointments") %></h2>
+          <p><%= tt("Review upcoming visits, revisit past care, or move a booking to a better time.") %></p>
         </div>
-        <a href="/patient/appointments/book" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Book a visit</a>
+        <a href="/patient/appointments/book" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> <%= tt("Book a visit") %></a>
       </div>
 
       <div class="card app-card">
         <div class="card-header app-card-header flex-wrap gap-2">
-          <div class="d-flex gap-2 flex-wrap" role="tablist" aria-label="Appointment scope">
+          <div class="d-flex gap-2 flex-wrap" role="tablist" aria-label="<%= tt("Appointment scope") %>">
             <a href="/patient/appointments?scope=upcoming" class="btn btn-sm <%= scope === 'upcoming' ? 'btn-primary' : 'btn-light' %>">
-              Upcoming
+              <%= tt("Upcoming") %>
             </a>
             <a href="/patient/appointments?scope=past" class="btn btn-sm <%= scope === 'past' ? 'btn-primary' : 'btn-light' %>">
-              Past &amp; cancelled
+              <%= tt("Past & cancelled") %>
             </a>
             <a href="/patient/appointments?scope=all" class="btn btn-sm <%= scope === 'all' ? 'btn-primary' : 'btn-light' %>">
-              All visits
+              <%= tt("All visits") %>
             </a>
           </div>
-          <span class="badge badge-soft-green"><%= pager.total %> appointment<%= pager.total === 1 ? '' : 's' %></span>
+          <span class="badge badge-soft-green"><%= pager.total %> <%= plural(pager.total, t('common.appointment'), t('common.appointments')) %></span>
         </div>
         <div class="card-body">
           <% if (!appointments.length) { %>
             <div class="empty-state">
               <div class="empty-icon"><i class="bi bi-calendar2-week"></i></div>
-              <h3><%= scope === 'upcoming' ? 'No upcoming visits' : 'Nothing to show here yet' %></h3>
+              <h3><%= scope === 'upcoming' ? tt("No upcoming visits") : tt("Nothing to show here yet") %></h3>
               <p><%= scope === 'upcoming'
-                ? 'Choose a doctor and a time that suits you — your next visit is a few clicks away.'
-                : 'Appointments you have completed or cancelled will appear here.' %></p>
+                ? tt("Choose a doctor and a time that suits you — your next visit is a few clicks away.")
+                : tt("Appointments you have completed or cancelled will appear here.") %></p>
               <% if (scope === 'upcoming') { %>
-                <a href="/patient/appointments/book" class="btn btn-primary btn-sm">Book an appointment</a>
+                <a href="/patient/appointments/book" class="btn btn-primary btn-sm"><%= tt("Book an appointment") %></a>
               <% } else { %>
-                <a href="/patient/appointments" class="btn btn-light btn-sm">View upcoming visits</a>
+                <a href="/patient/appointments" class="btn btn-light btn-sm"><%= tt("View upcoming visits") %></a>
               <% } %>
             </div>
           <% } else { %>
@@ -52,7 +52,7 @@
                     <div class="d-flex gap-3 align-items-center">
                       <div class="appointment-date-box">
                         <span class="day"><%= String(new Date(appointment.appointment_date + 'T00:00:00').getDate()).padStart(2, '0') %></span>
-                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }) %></span>
+                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString(dateLocale || 'en-GB', { month: 'short' }) %></span>
                       </div>
                       <div>
                         <h3><%= appointment.doctor_name %></h3>
@@ -60,8 +60,8 @@
                       </div>
                     </div>
                     <div class="text-end">
-                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span>
-                      <div class="row-sub mt-1">Appointment #<%= appointment.appointment_id %></div>
+                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= statusLabel(appointment.status) %></span>
+                      <div class="row-sub mt-1"><%= tt("Appointment #") %><%= appointment.appointment_id %></div>
                     </div>
                   </div>
                   <div class="appointment-meta">
@@ -70,20 +70,20 @@
                     <span><i class="bi bi-cash-stack"></i> <%= formatMoney(appointment.consultation_fee) %></span>
                   </div>
                   <% if (appointment.reason) { %>
-                    <p class="mb-0 small text-muted"><i class="bi bi-chat-left-text"></i> <%= appointment.reason %></p>
+                    <p class="mb-0 small text-muted" dir="auto"><i class="bi bi-chat-left-text"></i> <%= reasonText(appointment.reason) %></p>
                   <% } %>
                   <div class="appointment-card-actions">
                     <% if (['Scheduled', 'Rescheduled'].includes(appointment.status) && appointment.appointment_date >= today) { %>
                       <a href="/patient/appointments/<%= appointment.appointment_id %>/reschedule" class="btn btn-light btn-sm">
-                        <i class="bi bi-arrow-repeat"></i> Reschedule
+                        <i class="bi bi-arrow-repeat"></i> <%= tt("Reschedule") %>
                       </a>
-                      <form action="/patient/appointments/<%= appointment.appointment_id %>/cancel" method="POST" class="m-0" data-confirm="This cancels your appointment with <%= appointment.doctor_name %> on <%= formatDateLong(appointment.appointment_date) %>. The slot will be released and cannot be undone." data-confirm-title="Cancel this appointment?" data-confirm-danger="1" data-confirm-accept="Yes, cancel it">
+                      <form action="/patient/appointments/<%= appointment.appointment_id %>/cancel" method="POST" class="m-0" data-confirm="<%= t('patient.cancelConfirmWithDoctor', '', { doctor: bidi(appointment.doctor_name), date: bidi(formatDateLong(appointment.appointment_date)) }) %>" data-confirm-title="<%= tt("Cancel this appointment?") %>" data-confirm-danger="1" data-confirm-accept="<%= tt("Yes, cancel it") %>">
                         <%- csrfField() %>
-                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle"></i> Cancel</button>
+                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle"></i> <%= tt("Cancel") %></button>
                       </form>
                     <% } %>
                     <% if (appointment.status === 'Completed') { %>
-                      <a href="/patient/records" class="btn btn-light btn-sm"><i class="bi bi-file-medical"></i> Visit record</a>
+                      <a href="/patient/records" class="btn btn-light btn-sm"><i class="bi bi-file-medical"></i> <%= tt("Visit record") %></a>
                     <% } %>
                     <% if (appointment.invoice_id) { %>
                       <a href="/patient/invoices/<%= appointment.invoice_id %>" class="btn btn-light btn-sm"><i class="bi bi-receipt"></i> <%= appointment.invoice_number %></a>

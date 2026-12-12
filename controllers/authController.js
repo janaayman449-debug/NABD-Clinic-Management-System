@@ -5,9 +5,12 @@ const Doctor = require('../models/Doctor');
 const Patient = require('../models/Patient');
 const ActivityLog = require('../models/ActivityLog');
 const asyncHandler = require('../utils/asyncHandler');
+const { getDatabase } = require('../config/db');
 const { ROLE_HOME } = require('../config/constants');
-const { text, isEmail, passwordErrors, validate } = require('../utils/validators');
+const { text, isEmail, isPhone, isISODate, passwordErrors, validate } = require('../utils/validators');
 const { recordFailure, clear: clearLoginAttempts } = require('../middleware/rateLimit');
+const notificationService = require('../services/notificationService');
+const emailAdapter = require('../services/emailAdapter');
 
 function safeRedirect(value) {
   return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
@@ -20,6 +23,159 @@ function regenerateSession(req) {
     req.session.regenerate(error => (error ? reject(error) : resolve()));
   });
 }
+
+function registrationForm(body = {}) {
+  return {
+    full_name: text(body.full_name),
+    email: text(body.email).toLowerCase(),
+    phone: text(body.phone),
+    date_of_birth: text(body.date_of_birth),
+    gender: text(body.gender),
+    national_id: text(body.national_id),
+    address: text(body.address),
+    emergency_contact_name: text(body.emergency_contact_name),
+    emergency_contact_phone: text(body.emergency_contact_phone)
+  };
+}
+
+// FR-02.1/FR-02.2 — public patient self-registration.
+exports.showRegister = (req, res) => {
+  if (req.user) return res.redirect(ROLE_HOME[req.user.role] || '/');
+  return res.render('auth/register', {
+    pageTitle: 'Create a patient account',
+    form: registrationForm(),
+    errors: {}
+  });
+};
+
+exports.register = asyncHandler(async (req, res) => {
+  const form = registrationForm(req.body);
+  const password = req.body.password || '';
+  const confirmPassword = req.body.confirmPassword || '';
+  const errors = validate(req.body, {
+    full_name: [{ required: true, minLength: 2, maxLength: 100, message: 'Enter your full name.' }],
+    email: [{ required: true, email: true, message: 'Enter a valid email address.' }],
+    phone: [{ required: true, phone: true, message: 'Enter a valid phone number.' }],
+    date_of_birth: [{ required: true, date: true, message: 'Enter your date of birth.' }],
+    gender: [{ required: true, message: 'Select your gender.' }]
+  });
+
+  if (!['Male', 'Female', 'Other'].includes(form.gender)) {
+    errors.gender = 'Select a valid gender.';
+  }
+  if (form.date_of_birth) {
+    const dob = new Date(`${form.date_of_birth}T00:00:00`);
+    if (dob > new Date()) errors.date_of_birth = 'Date of birth cannot be in the future.';
+  }
+  // The SRS requires the national ID where available; self-registration makes
+  // it mandatory so duplicate patient detection is reliable.
+  if (!form.national_id) {
+    errors.national_id = 'National ID is required.';
+  } else if (!/^\d{14}$/.test(form.national_id)) {
+    errors.national_id = 'National ID must be exactly 14 digits.';
+  }
+  if (form.phone && !isPhone(form.phone)) errors.phone = 'Enter a valid phone number.';
+  const pwdErrors = passwordErrors(password);
+  if (pwdErrors.length) errors.password = pwdErrors.join(' ');
+  if (password !== confirmPassword) errors.confirmPassword = 'Passwords do not match.';
+  if (req.body.terms !== 'on' && req.body.terms !== '1') {
+    errors.terms = 'Please accept the clinic privacy and treatment notice.';
+  }
+  if (form.email && User.emailExists(form.email)) {
+    errors.email = 'An account already uses this email address. Please sign in or reset your password.';
+  }
+  if (!errors.email && !errors.phone && !errors.national_id) {
+    const duplicate = Patient.findDuplicate({
+      fullName: form.full_name,
+      dateOfBirth: form.date_of_birth,
+      contactNumber: form.phone,
+      email: form.email,
+      nationalId: form.national_id
+    });
+    if (duplicate) {
+      errors.form = `A patient record already matches these details (patient #${duplicate.patient_id}). Please contact reception to link your account.`;
+    }
+  }
+  if (Object.keys(errors).length) {
+    return res.status(422).render('auth/register', {
+      pageTitle: 'Create a patient account',
+      form,
+      errors
+    });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const db = getDatabase();
+  let created;
+  try {
+    const createAccount = db.transaction(() => {
+      const user = User.create({
+        full_name: form.full_name,
+        email: form.email,
+        phone: form.phone,
+        password_hash: passwordHash,
+        role: 'patient',
+        is_active: 1,
+        language: req.session.lang === 'ar' ? 'ar' : 'en',
+        branch_id: 1
+      });
+      const patient = Patient.create({
+        user_id: user.user_id,
+        full_name: form.full_name,
+        date_of_birth: form.date_of_birth,
+        gender: form.gender,
+        contact_number: form.phone,
+        email: form.email,
+        address: form.address || null,
+        emergency_contact_name: form.emergency_contact_name || null,
+        emergency_contact_phone: form.emergency_contact_phone || null,
+        national_id: form.national_id,
+        registration_source: 'self',
+        is_active: 1
+      });
+      return { user, patient };
+    });
+    created = createAccount();
+  } catch (error) {
+    if (/UNIQUE constraint failed: Users.email/i.test(error.message)) {
+      return res.status(422).render('auth/register', {
+        pageTitle: 'Create a patient account',
+        form,
+        errors: { email: 'An account already uses this email address.' }
+      });
+    }
+    if (/UNIQUE constraint failed: Patients.national_id/i.test(error.message)) {
+      return res.status(422).render('auth/register', {
+        pageTitle: 'Create a patient account',
+        form,
+        errors: { national_id: 'A patient with this national ID already exists. Please contact reception.' }
+      });
+    }
+    throw error;
+  }
+
+  let confirmation = 'not_configured';
+  try {
+    const notification = await notificationService.sendRegistrationConfirmation(created);
+    confirmation = notification && notification.status === 'sent' ? 'sent' : 'not_sent';
+  } catch (error) {
+    console.error('Registration confirmation failed:', error.message);
+    confirmation = 'not_sent';
+  }
+  ActivityLog.log({
+    userId: created.user.user_id,
+    action: 'PATIENT_REGISTRATION',
+    entityType: 'Patient',
+    entityId: created.patient.patient_id,
+    description: 'Patient self-registration completed.',
+    ip: req.ip
+  });
+  const suffix = confirmation === 'sent'
+    ? 'A confirmation email has been sent.'
+    : 'Your account is ready. A confirmation email could not be sent because no email provider is configured; reception can confirm your registration.';
+  req.flash('success', `Your patient account was created. ${suffix} Please sign in.`);
+  return res.redirect('/auth/login');
+});
 
 // FR-01.1, FR-01.2, FR-01.4 — login and role-based redirection.
 exports.showLogin = (req, res) => {
@@ -110,14 +266,17 @@ exports.logout = (req, res) => {
   });
 };
 
-// FR-01.3 — forgot/reset password. The demo uses a reset link shown on screen
-// (TBD-6 decision: no external email provider is required).
+// FR-01.3 — forgot/reset password. A real provider is used when configured;
+// otherwise the UI clearly labels the development demo link.
 exports.showForgotPassword = (req, res) => {
   res.render('auth/forgot-password', {
     pageTitle: 'Forgot password',
     email: '',
     errors: {},
     mockLink: null,
+    demoLink: null,
+    emailStatus: null,
+    providerConfigured: emailAdapter.isConfigured(),
     sent: false
   });
 };
@@ -130,23 +289,39 @@ exports.forgotPassword = asyncHandler(async (req, res) => {
       email,
       errors: { email: 'Enter a valid email address.' },
       mockLink: null,
+      demoLink: null,
+      emailStatus: null,
+      providerConfigured: emailAdapter.isConfigured(),
       sent: false
     });
   }
-  const user = User.findByEmail(email);
-  let mockLink = null;
+  const user = User.findByEmail(email, false);
+  let demoLink = null;
+  let emailStatus = 'not_requested';
   if (user && user.is_active) {
-    const token = crypto.randomBytes(24).toString('hex');
+    const token = crypto.randomBytes(32).toString('hex');
     const expires = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     User.setResetToken(user.user_id, token, expires);
-    mockLink = `/auth/reset-password/${token}`;
-    console.log(`[NABD MOCK EMAIL] Password reset link for ${email}: ${mockLink}`);
+    const result = await emailAdapter.sendPasswordReset({ user: { ...user, email }, token });
+    demoLink = result.demoLink || null;
+    emailStatus = result.status;
+    ActivityLog.log({
+      userId: user.user_id,
+      action: 'PASSWORD_RESET_REQUESTED',
+      entityType: 'User',
+      entityId: user.user_id,
+      description: `Password reset requested; email status: ${result.status}.`,
+      ip: req.ip
+    });
   }
   return res.render('auth/forgot-password', {
     pageTitle: 'Forgot password',
     email,
     errors: {},
-    mockLink,
+    mockLink: null,
+    demoLink,
+    emailStatus,
+    providerConfigured: emailAdapter.isConfigured(),
     sent: true
   });
 });

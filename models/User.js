@@ -1,6 +1,11 @@
+const crypto = require('crypto');
 const { getDatabase } = require('../config/db');
 
-const SAFE_COLUMNS = `user_id, full_name, email, phone, role, is_active, last_login, created_at, updated_at`;
+const SAFE_COLUMNS = `user_id, full_name, email, phone, role, is_active, language, branch_id, last_login, created_at, updated_at`;
+
+function hashResetToken(token) {
+  return crypto.createHash('sha256').update(String(token || '')).digest('hex');
+}
 
 class User {
   static db() {
@@ -9,14 +14,14 @@ class User {
 
   static findById(userId, includePassword = false) {
     const columns = includePassword
-      ? 'user_id, full_name, email, phone, password_hash, role, is_active, last_login, reset_token, reset_expires, created_at, updated_at'
+      ? 'user_id, full_name, email, phone, password_hash, role, is_active, language, branch_id, last_login, reset_token, reset_expires, reset_token_used_at, created_at, updated_at'
       : SAFE_COLUMNS;
     return User.db().prepare(`SELECT ${columns} FROM Users WHERE user_id = ?`).get(userId) || null;
   }
 
   static findByEmail(email, includePassword = true) {
     const columns = includePassword
-      ? 'user_id, full_name, email, phone, password_hash, role, is_active, last_login, reset_token, reset_expires, created_at, updated_at'
+      ? 'user_id, full_name, email, phone, password_hash, role, is_active, language, branch_id, last_login, reset_token, reset_expires, reset_token_used_at, created_at, updated_at'
       : SAFE_COLUMNS;
     return User.db()
       .prepare(`SELECT ${columns} FROM Users WHERE email = ? COLLATE NOCASE`)
@@ -30,11 +35,11 @@ class User {
     return Boolean(row);
   }
 
-  static create({ full_name, email, phone = null, password_hash, role = 'patient', is_active = 1 }) {
+  static create({ full_name, email, phone = null, password_hash, role = 'patient', is_active = 1, language = 'en', branch_id = null }) {
     const info = User.db().prepare(
-      `INSERT INTO Users (full_name, email, phone, password_hash, role, is_active)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(full_name, email, phone, password_hash, role, is_active ? 1 : 0);
+      `INSERT INTO Users (full_name, email, phone, password_hash, role, is_active, language, branch_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+    ).run(full_name, email, phone, password_hash, role, is_active ? 1 : 0, language || 'en', branch_id);
     return User.findById(info.lastInsertRowid);
   }
 
@@ -67,7 +72,7 @@ class User {
   }
 
   static update(userId, fields) {
-    const allowed = ['full_name', 'email', 'phone', 'role', 'is_active'];
+    const allowed = ['full_name', 'email', 'phone', 'role', 'is_active', 'language', 'branch_id'];
     const entries = Object.entries(fields).filter(([key]) => allowed.includes(key));
     if (!entries.length) return User.findById(userId);
     const assignments = entries.map(([key]) => `${key} = @${key}`).join(', ');
@@ -80,8 +85,14 @@ class User {
   static updatePassword(userId, passwordHash) {
     User.db().prepare(
       `UPDATE Users SET password_hash = ?, reset_token = NULL, reset_expires = NULL,
-       updated_at = CURRENT_TIMESTAMP WHERE user_id = ?`
+       reset_token_used_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?`
     ).run(passwordHash, userId);
+  }
+
+  static setLanguage(userId, language) {
+    User.db().prepare(
+      'UPDATE Users SET language = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?'
+    ).run(language === 'ar' ? 'ar' : 'en', userId);
   }
 
   static setActive(userId, active) {
@@ -99,15 +110,29 @@ class User {
   }
 
   static setResetToken(userId, token, expires) {
+    // Only a SHA-256 digest is stored. The raw token is returned to the caller
+    // and sent through the configured email adapter, never persisted.
     User.db().prepare(
-      'UPDATE Users SET reset_token = ?, reset_expires = ?, updated_at = CURRENT_TIMESTAMP WHERE user_id = ?'
-    ).run(token, expires, userId);
+      `UPDATE Users SET reset_token = ?, reset_expires = ?, reset_token_used_at = NULL,
+       updated_at = CURRENT_TIMESTAMP WHERE user_id = ?`
+    ).run(hashResetToken(token), expires, userId);
   }
 
   static findByResetToken(token) {
+    const digest = hashResetToken(token);
     return User.db().prepare(
-      `SELECT * FROM Users WHERE reset_token = ? AND reset_expires > CURRENT_TIMESTAMP`
-    ).get(token) || null;
+      `SELECT * FROM Users
+       WHERE reset_token = ? AND reset_expires > CURRENT_TIMESTAMP
+         AND reset_token_used_at IS NULL`
+    ).get(digest) || null;
+  }
+
+  static consumeResetToken(userId) {
+    User.db().prepare(
+      `UPDATE Users SET reset_token = NULL, reset_expires = NULL,
+       reset_token_used_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+       WHERE user_id = ?`
+    ).run(userId);
   }
 
   static count() {

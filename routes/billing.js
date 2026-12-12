@@ -15,7 +15,10 @@ router.post('/invoices/:id/adjust', billingController.adjustInvoice);
 router.get('/invoices/:id/payments', billingController.showPayment);
 router.post('/invoices/:id/payments', billingController.createPayment);
 router.get('/invoices/:id/receipt', billingController.receipt);
+router.get('/invoices/:id/receipt.csv', billingController.receiptCsv);
 router.get('/invoices/:id', billingController.showInvoice);
+router.get('/claims', billingController.claims);
+router.post('/claims/:id/status', billingController.updateClaim);
 router.get('/payments', billingController.payments);
 
 module.exports = router;

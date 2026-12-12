@@ -11,26 +11,26 @@
           <div class="d-flex align-items-center gap-3">
             <span class="avatar avatar-xl"><%= initials(patient.full_name) %></span>
             <div>
-              <span class="eyebrow mb-1">Patient #<%= patient.patient_id %></span>
+              <span class="eyebrow mb-1"><%= tt("Patient #") %><%= patient.patient_id %></span>
               <h2 class="mb-1" style="font-family: var(--nabd-font-display); font-weight: 600;"><%= patient.full_name %></h2>
               <p class="mb-0 text-muted small">
-                <%= age %> years · <%= patient.gender %> · Registered <%= formatDate(patient.date_registered || patient.created_at) %>
+                <%= age %> <%= plural(age, t('common.year'), t('common.years')) %> · <%= genderLabel(patient.gender) %> · <%= tt("Registered") %> <%= formatDate(patient.date_registered || patient.created_at) %>
                 <% if (patient.is_active) { %>
-                  <span class="badge badge-soft-green ms-1">Active</span>
+                  <span class="badge badge-soft-green ms-1"><%= tt("Active") %></span>
                 <% } else { %>
-                  <span class="badge badge-soft-slate ms-1">Archived</span>
+                  <span class="badge badge-soft-slate ms-1"><%= tt("Archived") %></span>
                 <% } %>
               </p>
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            <% if (canBook) { %><a href="/appointments/new?patientId=<%= patient.patient_id %>" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Book visit</a><% } %>
-            <% if (canEdit) { %><a href="/patients/<%= patient.patient_id %>/edit" class="btn btn-soft"><i class="bi bi-pencil"></i> Edit profile</a><% } %>
-            <% if (canManageInsurance) { %><a href="/patients/<%= patient.patient_id %>/edit#insurance" class="btn btn-light"><i class="bi bi-shield-plus"></i> Insurance</a><% } %>
+            <% if (canBook) { %><a href="/appointments/new?patientId=<%= patient.patient_id %>" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> <%= tt("Book visit") %></a><% } %>
+            <% if (canEdit) { %><a href="/patients/<%= patient.patient_id %>/edit" class="btn btn-soft"><i class="bi bi-pencil"></i> <%= tt("Edit profile") %></a><% } %>
+            <% if (canManageInsurance) { %><a href="/patients/<%= patient.patient_id %>/edit#insurance" class="btn btn-light"><i class="bi bi-shield-plus"></i> <%= tt("Insurance") %></a><% } %>
             <% if (canEdit) { %>
-              <form action="/patients/<%= patient.patient_id %>/toggle" method="POST" class="m-0" data-confirm="<%= patient.is_active ? 'The patient is hidden from the active directory, but all history stays intact.' : 'The patient will be restored to the active directory.' %>" data-confirm-title="<%= patient.is_active ? 'Archive this patient?' : 'Restore this patient?' %>" data-confirm-danger="<%= patient.is_active ? '1' : '0' %>" data-confirm-accept="<%= patient.is_active ? 'Yes, archive' : 'Yes, restore' %>">
+              <form action="/patients/<%= patient.patient_id %>/toggle" method="POST" class="m-0" data-confirm="<%= tt(patient.is_active ? 'The patient is hidden from the active directory, but all history stays intact.' : 'The patient will be restored to the active directory.') %>" data-confirm-title="<%= tt(patient.is_active ? 'Archive this patient?' : 'Restore this patient?') %>" data-confirm-danger="<%= patient.is_active ? '1' : '0' %>" data-confirm-accept="<%= tt(patient.is_active ? 'Yes, archive' : 'Yes, restore') %>">
                 <%- csrfField() %>
-                <button type="submit" class="btn <%= patient.is_active ? 'btn-outline-danger' : 'btn-soft' %>"><i class="bi <%= patient.is_active ? 'bi-archive' : 'bi-arrow-counterclockwise' %>"></i> <%= patient.is_active ? 'Archive' : 'Restore' %></button>
+                <button type="submit" class="btn <%= patient.is_active ? 'btn-outline-danger' : 'btn-soft' %>"><i class="bi <%= patient.is_active ? 'bi-archive' : 'bi-arrow-counterclockwise' %>"></i> <%= patient.is_active ? tt("Archive") : tt("Restore") %></button>
               </form>
             <% } %>
           </div>
@@ -40,31 +40,31 @@
       <div class="stat-grid">
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-calendar2-check"></i></div></div>
-          <div class="stat-label">Appointments</div>
+          <div class="stat-label"><%= tt("Appointments") %></div>
           <div class="stat-value"><%= appointments.length %></div>
-          <span class="stat-trend">Recent visits on file</span>
+          <span class="stat-trend"><%= tt("Recent visits on file") %></span>
         </div>
         <% if (canViewClinical) { %>
           <div class="stat-card">
             <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-file-medical"></i></div></div>
-            <div class="stat-label">Medical records</div>
+            <div class="stat-label"><%= tt("Medical records") %></div>
             <div class="stat-value"><%= records.length %></div>
-            <span class="stat-trend">Active, archived hidden here</span>
+            <span class="stat-trend"><%= tt("Active, archived hidden here") %></span>
           </div>
         <% } %>
         <% if (canViewBilling) { %>
           <div class="stat-card">
             <div class="stat-card-top"><div class="stat-icon icon-amber"><i class="bi bi-receipt"></i></div></div>
-            <div class="stat-label">Invoices</div>
+            <div class="stat-label"><%= tt("Invoices") %></div>
             <div class="stat-value"><%= invoices.length %></div>
-            <span class="stat-trend">Issued to this patient</span>
+            <span class="stat-trend"><%= tt("Issued to this patient") %></span>
           </div>
         <% } %>
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-shield-check"></i></div></div>
-          <div class="stat-label">Insurance</div>
-          <div class="stat-value" style="font-size:1.1rem;"><%= activeInsurance ? activeInsurance.provider_name : 'None' %></div>
-          <span class="stat-trend"><%= activeInsurance ? activeInsurance.coverage_percentage + '% coverage' : 'No active policy' %></span>
+          <div class="stat-label"><%= tt("Insurance") %></div>
+          <div class="stat-value" style="font-size:1.1rem;"><%= activeInsurance ? activeInsurance.provider_name : tt("None") %></div>
+          <span class="stat-trend"><%= activeInsurance ? activeInsurance.coverage_percentage + tt("% coverage") : tt("No active policy") %></span>
         </div>
       </div>
 
@@ -73,15 +73,15 @@
           <% if (canViewClinical) { %>
             <div class="card app-card">
               <div class="card-header app-card-header">
-                <div><h3>Medical history</h3><p>Active visit records, newest first.</p></div>
-                <a href="/records?patientId=<%= patient.patient_id %>" class="text-link">All records <i class="bi bi-arrow-right"></i></a>
+                <div><h3><%= tt("Medical history") %></h3><p><%= tt("Active visit records, newest first.") %></p></div>
+                <a href="/records?patientId=<%= patient.patient_id %>" class="text-link"><%= tt("All records") %> <i class="bi bi-arrow-right"></i></a>
               </div>
               <div class="card-body">
                 <% if (!records.length) { %>
                   <div class="empty-state py-4">
                     <div class="empty-icon" style="width:54px;height:54px;font-size:1.15rem;"><i class="bi bi-file-earmark-medical"></i></div>
-                    <h3>No medical records</h3>
-                    <p class="mb-0">Records appear after a completed visit.</p>
+                    <h3><%= tt("No medical records") %></h3>
+                    <p class="mb-0"><%= tt("Records appear after a completed visit.") %></p>
                   </div>
                 <% } else { %>
                   <div class="list-stack">
@@ -89,15 +89,15 @@
                       <div class="list-row">
                         <span class="stat-icon icon-purple" style="width:40px;height:40px;font-size:1rem;"><i class="bi bi-file-medical"></i></span>
                         <div class="list-row-body">
-                          <strong><%= truncate(record.diagnosis, 80) %></strong>
+                          <strong dir="auto"><%= truncate(record.diagnosis, 80) %></strong>
                           <small>
-                            <%= record.doctor_name || 'Care team' %> · <%= formatDate(record.appointment_date || record.created_at) %>
-                            <% if (record.prescription_count) { %> · <%= record.prescription_count %> prescription<%= record.prescription_count === 1 ? '' : 's' %><% } %>
-                            <% if (record.pending_changes) { %> · <span class="badge badge-soft-amber">Change pending</span><% } %>
+                            <%= record.doctor_name || tt("Care team") %> · <%= formatDate(record.appointment_date || record.created_at) %>
+                            <% if (record.prescription_count) { %> · <%= record.prescription_count %> <%= plural(record.prescription_count, t('common.prescription'), t('common.prescriptions')) %><% } %>
+                            <% if (record.pending_changes) { %> · <span class="badge badge-soft-amber"><%= tt("Change pending") %></span><% } %>
                           </small>
-                          <% if (showClinicalNotes && record.treatment_notes) { %><small class="text-muted d-block"><%= truncate(record.treatment_notes, 110) %></small><% } %>
+                          <% if (showClinicalNotes && record.treatment_notes) { %><small class="text-muted d-block" dir="auto"><%= truncate(record.treatment_notes, 110) %></small><% } %>
                         </div>
-                        <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm">Open</a>
+                        <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm"><%= tt("Open") %></a>
                       </div>
                     <% }) %>
                   </div>
@@ -110,8 +110,8 @@
                 <div class="security-note">
                   <i class="bi bi-shield-lock"></i>
                   <div>
-                    <strong>Clinical records are restricted</strong>
-                    <p>Your billing role can view appointments and invoices for this patient but not clinical notes or diagnoses.</p>
+                    <strong><%= tt("Clinical records are restricted") %></strong>
+                    <p><%= tt("Your billing role can view appointments and invoices for this patient but not clinical notes or diagnoses.") %></p>
                   </div>
                 </div>
               </div>
@@ -120,28 +120,28 @@
 
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Appointment history</h3><p>Most recent appointments first.</p></div>
-              <a href="/appointments?q=<%= patient.full_name %>" class="text-link">All <i class="bi bi-arrow-right"></i></a>
+              <div><h3><%= tt("Appointment history") %></h3><p><%= tt("Most recent appointments first.") %></p></div>
+              <a href="/appointments?q=<%= patient.full_name %>" class="text-link"><%= tt("All") %> <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="card-body">
               <% if (!appointments.length) { %>
                 <div class="empty-state py-4">
                   <div class="empty-icon" style="width:54px;height:54px;font-size:1.15rem;"><i class="bi bi-calendar2-week"></i></div>
-                  <h3>No appointments yet</h3>
-                  <p class="mb-0">Book the patient’s first visit to get started.</p>
+                  <h3><%= tt("No appointments yet") %></h3>
+                  <p class="mb-0"><%= tt("Book the patient’s first visit to get started.") %></p>
                 </div>
               <% } else { %>
                 <div class="table-wrap">
                   <table class="app-table">
-                    <thead><tr><th>Date</th><th>Doctor</th><th>Reason</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th><%= tt("Date") %></th><th><%= tt("Doctor") %></th><th><%= tt("Reason") %></th><th><%= tt("Status") %></th><th class="text-end"><%= tt("Actions") %></th></tr></thead>
                     <tbody>
                       <% appointments.forEach(appointment => { %>
                         <tr>
                           <td class="row-title"><%= formatDate(appointment.appointment_date) %><div class="row-sub"><%= formatTime(appointment.appointment_time) %> · #<%= appointment.appointment_id %></div></td>
                           <td><%= appointment.doctor_name %><div class="row-sub"><%= appointment.doctor_specialization %></div></td>
-                          <td><%= appointment.reason ? truncate(appointment.reason, 60) : '—' %></td>
-                          <td><span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span></td>
-                          <td class="text-end"><a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm">Open</a></td>
+                          <td dir="auto"><%= appointment.reason ? truncate(reasonText(appointment.reason), 60) : '—' %></td>
+                          <td><span class="badge <%= statusBadgeClass(appointment.status) %>"><%= statusLabel(appointment.status) %></span></td>
+                          <td class="text-end"><a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm"><%= tt("Open") %></a></td>
                         </tr>
                       <% }) %>
                     </tbody>
@@ -154,30 +154,30 @@
 
         <div class="dash-col">
           <div class="card app-card">
-            <div class="card-header app-card-header"><div><h3>Contact details</h3><p>How to reach the patient.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Contact details") %></h3><p><%= tt("How to reach the patient.") %></p></div></div>
             <div class="card-body">
               <div class="detail-grid">
-                <div><small>Phone</small><strong><%= patient.contact_number %></strong></div>
-                <div><small>Email</small><strong><%= patient.email || '—' %></strong></div>
-                <div><small>Address</small><strong><%= patient.address || '—' %></strong></div>
-                <div><small>Emergency contact</small><strong><%= patient.emergency_contact_name || '—' %></strong></div>
-                <div><small>Emergency phone</small><strong><%= patient.emergency_contact_phone || '—' %></strong></div>
-                <div><small>Date of birth</small><strong><%= formatDate(patient.date_of_birth) %></strong></div>
+                <div><small><%= tt("Phone") %></small><strong><bdi><%= patient.contact_number %></bdi></strong></div>
+                <div><small><%= tt("Email") %></small><strong><bdi><%= patient.email || '-' %></bdi></strong></div>
+                <div><small><%= tt("Address") %></small><strong dir="auto"><%= patient.address || '-' %></strong></div>
+                <div><small><%= tt("Emergency contact") %></small><strong><%= patient.emergency_contact_name || '—' %></strong></div>
+                <div><small><%= tt("Emergency phone") %></small><strong><%= patient.emergency_contact_phone || '—' %></strong></div>
+                <div><small><%= tt("Date of birth") %></small><strong><%= formatDate(patient.date_of_birth) %></strong></div>
               </div>
             </div>
           </div>
 
           <div class="card app-card" id="insurance">
             <div class="card-header app-card-header">
-              <div><h3>Insurance</h3><p>Coverage available for billing.</p></div>
-              <% if (canManageInsurance) { %><a href="/patients/<%= patient.patient_id %>/edit#insurance" class="text-link">Manage</a><% } %>
+              <div><h3><%= tt("Insurance") %></h3><p><%= tt("Coverage available for billing.") %></p></div>
+              <% if (canManageInsurance) { %><a href="/patients/<%= patient.patient_id %>/edit#insurance" class="text-link"><%= tt("Manage") %></a><% } %>
             </div>
             <div class="card-body">
               <% if (!insurances.length) { %>
                 <div class="empty-state py-3">
                   <div class="empty-icon" style="width:50px;height:50px;font-size:1.1rem;"><i class="bi bi-shield-plus"></i></div>
-                  <h3>No policies</h3>
-                  <p class="mb-0">The patient is currently self-paying.</p>
+                  <h3><%= tt("No policies") %></h3>
+                  <p class="mb-0"><%= tt("The patient is currently self-paying.") %></p>
                 </div>
               <% } else { %>
                 <div class="d-flex flex-column gap-2">
@@ -185,11 +185,11 @@
                     <div class="soft-panel mb-0">
                       <div class="d-flex justify-content-between align-items-start gap-2">
                         <div class="soft-panel-head mb-0"><i class="bi bi-shield-check"></i><strong><%= policy.provider_name %></strong></div>
-                        <span class="badge <%= policy.is_active ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= policy.is_active ? 'Active' : 'Inactive' %></span>
+                        <span class="badge <%= policy.is_active ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= policy.is_active ? tt("Active") : tt("Inactive") %></span>
                       </div>
                       <div class="row-sub mt-1">
-                        <%= policy.policy_number %> · <%= policy.coverage_percentage %>% coverage
-                        <% if (policy.expiry_date) { %> · expires <%= formatDate(policy.expiry_date) %><% } %>
+                        <%= policy.policy_number %> · <%= policy.coverage_percentage %><%= tt("% coverage") %>
+                        <% if (policy.expiry_date) { %> <%= tt("· expires") %> <%= formatDate(policy.expiry_date) %><% } %>
                       </div>
                     </div>
                   <% }) %>
@@ -201,12 +201,12 @@
           <% if (canViewBilling) { %>
             <div class="card app-card">
               <div class="card-header app-card-header">
-                <div><h3>Billing</h3><p>Invoices and recorded payments.</p></div>
-                <a href="/billing/invoices?q=<%= encodeURIComponent(patient.full_name) %>" class="text-link">All <i class="bi bi-arrow-right"></i></a>
+                <div><h3><%= tt("Billing") %></h3><p><%= tt("Invoices and recorded payments.") %></p></div>
+                <a href="/billing/invoices?q=<%= encodeURIComponent(patient.full_name) %>" class="text-link"><%= tt("All") %> <i class="bi bi-arrow-right"></i></a>
               </div>
               <div class="card-body">
                 <% if (!invoices.length) { %>
-                  <p class="text-muted small mb-0">No invoices have been generated for this patient.</p>
+                  <p class="text-muted small mb-0"><%= tt("No invoices have been generated for this patient.") %></p>
                 <% } else { %>
                   <div class="list-stack">
                     <% invoices.forEach(invoice => { %>
@@ -216,22 +216,22 @@
                           <strong><%= invoice.invoice_number %></strong>
                           <small><%= formatDate(invoice.appointment_date) %> · <%= formatMoney(invoice.payable_amount) %></small>
                         </div>
-                        <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span>
-                        <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm">Open</a>
+                        <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= statusLabel(invoice.status) %></span>
+                        <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm"><%= tt("Open") %></a>
                       </div>
                     <% }) %>
                   </div>
                 <% } %>
                 <% if (payments.length) { %>
-                  <div class="form-section-title mt-4"><i class="bi bi-credit-card"></i> Recent payments</div>
+                  <div class="form-section-title mt-4"><i class="bi bi-credit-card"></i> <%= tt("Recent payments") %></div>
                   <div class="list-stack">
                     <% payments.slice(0, 4).forEach(payment => { %>
                       <div class="list-row">
                         <div class="list-row-body">
-                          <strong><%= payment.method %> · <%= formatMoney(payment.amount) %></strong>
+                          <strong><%= methodLabel(payment.method) %> · <%= formatMoney(payment.amount) %></strong>
                           <small><%= payment.invoice_number %> · <%= formatDateTime(payment.payment_date) %></small>
                         </div>
-                        <span class="badge <%= statusBadgeClass(payment.status) %>"><%= payment.status %></span>
+                        <span class="badge <%= statusBadgeClass(payment.status) %>"><%= statusLabel(payment.status) %></span>
                       </div>
                     <% }) %>
                   </div>
@@ -243,10 +243,10 @@
           <div class="card app-card">
             <div class="card-body">
               <div class="quick-grid">
-                <a class="quick-action" href="/appointments/new?patientId=<%= patient.patient_id %>"><i class="bi bi-calendar-plus"></i> Book visit</a>
-                <% if (canViewClinical) { %><a class="quick-action" href="/records/new?patientId=<%= patient.patient_id %>"><i class="bi bi-file-earmark-plus"></i> New record</a><% } %>
-                <a class="quick-action" href="/notifications?q=<%= encodeURIComponent(patient.contact_number) %>"><i class="bi bi-bell"></i> Notifications</a>
-                <a class="quick-action" href="/patients"><i class="bi bi-people"></i> Directory</a>
+                <a class="quick-action" href="/appointments/new?patientId=<%= patient.patient_id %>"><i class="bi bi-calendar-plus"></i> <%= tt("Book visit") %></a>
+                <% if (canViewClinical) { %><a class="quick-action" href="/records/new?patientId=<%= patient.patient_id %>"><i class="bi bi-file-earmark-plus"></i> <%= tt("New record") %></a><% } %>
+                <a class="quick-action" href="/notifications?q=<%= encodeURIComponent(patient.contact_number) %>"><i class="bi bi-bell"></i> <%= tt("Notifications") %></a>
+                <a class="quick-action" href="/patients"><i class="bi bi-people"></i> <%= tt("Directory") %></a>
               </div>
             </div>
           </div>

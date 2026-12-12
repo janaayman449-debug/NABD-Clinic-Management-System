@@ -8,25 +8,25 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Stay in the loop</span>
-          <h2>My notifications</h2>
-          <p>Booking confirmations, changes and reminders from NABD Clinic.</p>
+          <span class="eyebrow"><%= tt("Stay in the loop") %></span>
+          <h2><%= tt("My notifications") %></h2>
+          <p><%= tt("Booking confirmations, changes and reminders from NABD Clinic.") %></p>
         </div>
-        <a href="/patient/appointments/book" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> Book a visit</a>
+        <a href="/patient/appointments/book" class="btn btn-primary"><i class="bi bi-calendar-plus"></i> <%= tt("Book a visit") %></a>
       </div>
 
       <div class="card app-card">
         <div class="card-header app-card-header">
-          <div><h3>Delivery log</h3><p>Mock SMS and email messages are recorded here for transparency.</p></div>
-          <span class="badge badge-soft-green"><%= pager.total %> notification<%= pager.total === 1 ? '' : 's' %></span>
+          <div><h3><%= tt("Delivery log") %></h3><p><%= tt("Mock SMS and email messages are recorded here for transparency.") %></p></div>
+          <span class="badge badge-soft-green"><%= pager.total %> <%= plural(pager.total, t('common.notification'), t('common.notifications')) %></span>
         </div>
         <div class="card-body">
           <% if (!notifications.length) { %>
             <div class="empty-state">
               <div class="empty-icon"><i class="bi bi-bell"></i></div>
-              <h3>Nothing here yet</h3>
-              <p>When you book or change a visit, a confirmation will appear in this log.</p>
-              <a href="/patient/appointments/book" class="btn btn-primary btn-sm">Book your first visit</a>
+              <h3><%= tt("Nothing here yet") %></h3>
+              <p><%= tt("When you book or change a visit, a confirmation will appear in this log.") %></p>
+              <a href="/patient/appointments/book" class="btn btn-primary btn-sm"><%= tt("Book your first visit") %></a>
             </div>
           <% } else { %>
             <% notifications.forEach(item => { %>
@@ -34,18 +34,18 @@
                 <span class="notification-icon channel-<%= item.channel %>"><i class="bi bi-<%= item.channel === 'sms' ? 'chat-dots' : 'envelope' %>"></i></span>
                 <div class="notification-body">
                   <div class="d-flex flex-wrap align-items-center gap-2">
-                    <strong class="small"><%= item.channel === 'sms' ? 'SMS' : 'Email' %> to <%= item.recipient_address || item.recipient_name %></strong>
-                    <span class="badge <%= statusBadgeClass(item.status) %>"><%= item.status %></span>
-                    <% if (item.follow_up_required) { %><span class="badge badge-soft-amber">Follow-up requested</span><% } %>
+                    <strong class="small"><%= channelLabel(item.channel) %> <%= tt("to") %> <bdi><%= item.recipient_address || item.recipient_name %></bdi></strong>
+                    <span class="badge <%= statusBadgeClass(item.status) %>"><%= statusLabel(item.status) %></span>
+                    <% if (item.follow_up_required) { %><span class="badge badge-soft-amber"><%= tt("Follow-up requested") %></span><% } %>
                   </div>
-                  <p><%= item.message %></p>
+                  <p dir="auto"><%= tt(item.message) %></p>
                   <div class="notification-meta">
                     <span><i class="bi bi-clock"></i> <%= formatDateTime(item.created_at) %></span>
                     <% if (item.appointment_date) { %><span><i class="bi bi-calendar3"></i> <%= formatDate(item.appointment_date) %> · <%= formatTime(item.appointment_time) %></span><% } %>
-                    <span><i class="bi bi-arrow-repeat"></i> <%= item.retry_count %>/<%= item.max_retries %> attempts</span>
-                    <% if (item.sent_at) { %><span><i class="bi bi-check2"></i> Processed <%= formatDateTime(item.sent_at) %></span><% } %>
+                    <span><i class="bi bi-arrow-repeat"></i> <%= item.retry_count %>/<%= item.max_retries %> <%= tt("attempts") %></span>
+                    <% if (item.sent_at) { %><span><i class="bi bi-check2"></i> <%= tt("Processed") %> <%= formatDateTime(item.sent_at) %></span><% } %>
                   </div>
-                  <% if (item.error_message) { %><div class="text-danger small mt-1"><%= item.error_message %></div><% } %>
+                  <% if (item.error_message) { %><div class="text-danger small mt-1"><%= tt(item.error_message) %></div><% } %>
                 </div>
               </div>
             <% }) %>
@@ -59,8 +59,8 @@
           <div class="security-note">
             <i class="bi bi-info-circle"></i>
             <div>
-              <strong>This is a demonstration gateway</strong>
-              <p>No real email or SMS is sent. Messages are logged so clinic staff can review delivery attempts and follow up where needed.</p>
+              <strong><%= tt("This is a demonstration gateway") %></strong>
+              <p><%= tt("No real email or SMS is sent. Messages are logged so clinic staff can review delivery attempts and follow up where needed.") %></p>
             </div>
           </div>
         </div>

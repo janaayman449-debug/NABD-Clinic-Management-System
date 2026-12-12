@@ -86,7 +86,7 @@ class CardPaymentStrategy extends PaymentStrategy {
         ? String(reference).trim()
         : this.generateTransactionId('CARD'),
       status: 'Completed',
-      message: 'Card payment processed successfully (mock card gateway).'
+      message: 'Manual card/POS payment recorded. No online gateway charge was attempted.'
     };
   }
 }

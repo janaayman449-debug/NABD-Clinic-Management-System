@@ -1,0 +1,101 @@
+<%- include('../partials/head', { pageTitle }) %>
+<% const qs = new URLSearchParams({ from: filters.from, to: filters.to, status: filters.status || '', branch: filters.branchId || '', doctor: filters.doctorId || '' }).toString(); %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+      <div class="section-heading print-hide">
+        <div>
+          <span class="eyebrow"><%= tt("Operational report") %></span>
+          <h2><%= tt("Appointment report") %></h2>
+          <p><%= rangeLabel %> <%= tt("· Every figure is calculated from the live database.") %></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/reports/appointments.csv?<%= qs %>" class="btn btn-light"><i class="bi bi-filetype-csv"></i> <%= tt("Export CSV") %></a>
+          <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> <%= tt("Print") %></button>
+        </div>
+      </div>
+
+      <form method="GET" action="/reports/appointments" class="filter-bar print-hide">
+        <div class="form-group"><label class="form-label" for="from"><%= tt("From") %></label><input type="date" class="form-control" id="from" name="from" value="<%= filters.from %>"></div>
+        <div class="form-group"><label class="form-label" for="to"><%= tt("To") %></label><input type="date" class="form-control" id="to" name="to" value="<%= filters.to %>"></div>
+        <div class="form-group"><label class="form-label" for="status"><%= tt("Status") %></label>
+          <select class="form-select" id="status" name="status">
+            <option value=""><%= tt("All statuses") %></option>
+            <% ['Scheduled','Rescheduled','Completed','Cancelled'].forEach(status => { %>
+              <option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= statusLabel(status) %></option>
+            <% }) %>
+          </select>
+        </div>
+        <% if (branches.length > 1) { %>
+        <div class="form-group"><label class="form-label" for="branch"><%= tt("Branch") %></label>
+          <select class="form-select" id="branch" name="branch">
+            <option value=""><%= tt("All branches") %></option>
+            <% branches.forEach(branch => { %><option value="<%= branch.branch_id %>" <%= String(filters.branchId) === String(branch.branch_id) ? 'selected' : '' %>><%= branch.name %></option><% }) %>
+          </select>
+        </div>
+        <% } %>
+        <div class="form-group"><label class="form-label" for="doctor"><%= tt("Doctor") %></label>
+          <select class="form-select" id="doctor" name="doctor">
+            <option value=""><%= tt("All doctors") %></option>
+            <% doctors.forEach(doctor => { %><option value="<%= doctor.doctor_id %>" <%= String(filters.doctorId) === String(doctor.doctor_id) ? 'selected' : '' %>><%= doctor.full_name %></option><% }) %>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> <%= tt("Apply") %></button>
+        <a href="/reports/appointments" class="btn btn-light"><%= tt("Reset") %></a>
+      </form>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Total appointments") %></small><div class="stat-value"><%= summary.total %></div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Completed") %></small><div class="stat-value"><%= summary.completed %></div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Cancelled") %></small><div class="stat-value"><%= summary.cancelled %></div></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Completion rate") %></small><div class="stat-value"><%= summary.attendanceRate %>%</div></div></div></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-5">
+          <div class="card app-card h-100">
+            <div class="card-header app-card-header"><div><h3><%= tt("Daily trend") %></h3><p><%= tt("Appointments by date.") %></p></div></div>
+            <div class="card-body">
+              <% if (!summary.daily.length) { %><div class="empty-state"><p><%= tt("No appointments in this range.") %></p></div><% } else { %>
+              <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Date") %></th><th><%= tt("Total") %></th><th><%= tt("Completed") %></th><th><%= tt("Cancelled") %></th></tr></thead><tbody>
+                <% summary.daily.forEach(row => { %><tr><td><%= formatDate(row.date) %></td><td><%= row.total %></td><td><%= row.completed %></td><td><%= row.cancelled %></td></tr><% }) %>
+              </tbody></table></div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-7">
+          <div class="card app-card h-100">
+            <div class="card-header app-card-header"><div><h3><%= tt("By doctor") %></h3><p><%= tt("Workload and outcomes.") %></p></div></div>
+            <div class="card-body">
+              <% if (!summary.byDoctor.length) { %><div class="empty-state"><p><%= tt("No appointments in this range.") %></p></div><% } else { %>
+              <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Doctor") %></th><th><%= tt("Total") %></th><th><%= tt("Completed") %></th><th><%= tt("Cancelled") %></th></tr></thead><tbody>
+                <% summary.byDoctor.forEach(row => { %><tr><td><%= row.doctor_name %></td><td><%= row.total %></td><td><%= row.completed %></td><td><%= row.cancelled %></td></tr><% }) %>
+              </tbody></table></div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card app-card mt-4">
+        <div class="card-header app-card-header"><div><h3><%= tt("Appointment detail") %></h3><p><%= rows.length %> <%= plural(rows.length, t('common.row'), t('common.rows')) %> <%= tt("(maximum 1,000).") %></p></div></div>
+        <div class="card-body">
+          <% if (!rows.length) { %>
+            <div class="empty-state"><div class="empty-icon"><i class="bi bi-calendar-x"></i></div><h3><%= tt("No appointments found") %></h3><p><%= tt("Try widening the date range or clearing filters.") %></p></div>
+          <% } else { %>
+            <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Date") %></th><th><%= tt("Time") %></th><th><%= tt("Patient") %></th><th><%= tt("Doctor") %></th><th><%= tt("Branch") %></th><th><%= tt("Status") %></th><th><%= tt("Reason") %></th></tr></thead><tbody>
+              <% rows.forEach(row => { %><tr><td><%= formatDate(row.appointment_date) %></td><td><%= formatTime(row.appointment_time) %></td><td><%= row.patient_name %><br><small class="text-muted"><bdi><%= row.patient_phone || '' %></bdi></small></td><td><%= row.doctor_name %><br><small class="text-muted"><%= row.specialization || '' %></small></td><td><%= row.branch_name || '—' %></td><td><span class="badge badge-soft-blue"><%= statusLabel(row.status) %></span></td><td dir="auto"><%= row.reason ? reasonText(row.reason) : '—' %></td></tr><% }) %>
+            </tbody></table></div>
+          <% } %>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

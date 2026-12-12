@@ -8,22 +8,22 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Availability</span>
-          <h2>My weekly hours</h2>
-          <p>Choose the days you work and the hours patients can book. Slots are generated every 30 minutes.</p>
+          <span class="eyebrow"><%= tt("Availability") %></span>
+          <h2><%= tt("My weekly hours") %></h2>
+          <p><%= tt("Choose the days you work and the hours patients can book. Slots are generated every 30 minutes.") %></p>
         </div>
-        <a href="/doctor" class="btn btn-light"><i class="bi bi-arrow-left"></i> My day</a>
+        <a href="/doctor" class="btn btn-light"><i class="bi bi-arrow-left"></i> <%= tt("My day") %></a>
       </div>
 
       <div class="row g-4">
         <div class="col-xl-8">
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Working hours</h3><p>Today is <%= formatDateLong(today) %>.</p></div>
-              <span class="badge badge-soft-blue"><i class="bi bi-clock"></i> 30-minute slots</span>
+              <div><h3><%= tt("Working hours") %></h3><p><%= tt("Today is") %> <%= formatDateLong(today) %>.</p></div>
+              <span class="badge badge-soft-blue"><i class="bi bi-clock"></i> <%= tt("30-minute slots") %></span>
             </div>
             <div class="card-body">
-              <form action="/doctor/schedule" method="POST" class="app-form" data-loading data-loading-label="Saving…">
+              <form action="/doctor/schedule" method="POST" class="app-form" data-loading data-loading-label="<%= tt("Saving…") %>">
                 <%- csrfField() %>
                 <% week.forEach(day => { %>
                   <div class="schedule-day <%= day.is_available ? 'is-on' : 'dim' %>" data-schedule-day data-start-input="#start-<%= day.day_of_week %>" data-end-input="#end-<%= day.day_of_week %>" data-toggle-input="#toggle-<%= day.day_of_week %>">
@@ -33,17 +33,17 @@
                     </div>
                     <div class="form-check form-switch m-0">
                       <input class="form-check-input" type="checkbox" role="switch" id="toggle-<%= day.day_of_week %>" name="days[<%= day.day_of_week %>][is_available]" <%= day.is_available ? 'checked' : '' %>>
-                      <label class="form-check-label small" for="toggle-<%= day.day_of_week %>"><%= day.is_available ? 'Working' : 'Off' %></label>
+                      <label class="form-check-label small" for="toggle-<%= day.day_of_week %>"><%= day.is_available ? tt("Working") : tt("Off") %></label>
                     </div>
-                    <input type="time" class="form-control" id="start-<%= day.day_of_week %>" name="days[<%= day.day_of_week %>][start_time]" value="<%= String(day.start_time).slice(0, 5) %>" <%= day.is_available ? '' : 'disabled' %> aria-label="<%= day.day_of_week %> start time">
-                    <input type="time" class="form-control" id="end-<%= day.day_of_week %>" name="days[<%= day.day_of_week %>][end_time]" value="<%= String(day.end_time).slice(0, 5) %>" <%= day.is_available ? '' : 'disabled' %> aria-label="<%= day.day_of_week %> end time">
-                    <span class="badge <%= day.is_available ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= day.is_available ? 'Open' : 'Closed' %></span>
+                    <input type="time" class="form-control" id="start-<%= day.day_of_week %>" name="days[<%= day.day_of_week %>][start_time]" value="<%= String(day.start_time).slice(0, 5) %>" <%= day.is_available ? '' : 'disabled' %> aria-label="<%= t('doctor.startTimeFor', '', { day: dayName(day.day_of_week) }) %>">
+                    <input type="time" class="form-control" id="end-<%= day.day_of_week %>" name="days[<%= day.day_of_week %>][end_time]" value="<%= String(day.end_time).slice(0, 5) %>" <%= day.is_available ? '' : 'disabled' %> aria-label="<%= t('doctor.endTimeFor', '', { day: dayName(day.day_of_week) }) %>">
+                    <span class="badge <%= day.is_available ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= day.is_available ? tt("Open") : tt("Closed") %></span>
                   </div>
                 <% }) %>
 
                 <div class="form-actions mt-4">
-                  <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save weekly hours</button>
-                  <a href="/doctor/schedule" class="btn btn-light">Reset</a>
+                  <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> <%= tt("Save weekly hours") %></button>
+                  <a href="/doctor/schedule" class="btn btn-light"><%= tt("Reset") %></a>
                 </div>
               </form>
             </div>
@@ -52,32 +52,32 @@
 
         <div class="col-xl-4">
           <div class="card app-card sticky-col">
-            <div class="card-header app-card-header"><div><h3>How availability works</h3><p>A quick guide.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("How availability works") %></h3><p><%= tt("A quick guide.") %></p></div></div>
             <div class="card-body">
               <div class="timeline">
                 <div class="timeline-item">
                   <span class="timeline-dot"></span>
-                  <strong>Set the window</strong>
-                  <p>Patients can book any 30-minute slot inside the start and end times.</p>
+                  <strong><%= tt("Set the window") %></strong>
+                  <p><%= tt("Patients can book any 30-minute slot inside the start and end times.") %></p>
                 </div>
                 <div class="timeline-item">
                   <span class="timeline-dot"></span>
-                  <strong>Minimum 30 minutes</strong>
-                  <p>A working window must be at least half an hour.</p>
+                  <strong><%= tt("Minimum 30 minutes") %></strong>
+                  <p><%= tt("A working window must be at least half an hour.") %></p>
                 </div>
                 <div class="timeline-item">
                   <span class="timeline-dot dot-amber"></span>
-                  <strong>Existing bookings stay</strong>
-                  <p>Changing hours never removes appointments that are already booked.</p>
+                  <strong><%= tt("Existing bookings stay") %></strong>
+                  <p><%= tt("Changing hours never removes appointments that are already booked.") %></p>
                 </div>
                 <div class="timeline-item">
                   <span class="timeline-dot dot-slate"></span>
-                  <strong>Closed days</strong>
-                  <p>Untick a day to stop new bookings on that weekday.</p>
+                  <strong><%= tt("Closed days") %></strong>
+                  <p><%= tt("Untick a day to stop new bookings on that weekday.") %></p>
                 </div>
               </div>
               <div class="divider"></div>
-              <a href="/doctor/appointments" class="btn btn-light w-100"><i class="bi bi-calendar2-week"></i> Review appointments</a>
+              <a href="/doctor/appointments" class="btn btn-light w-100"><i class="bi bi-calendar2-week"></i> <%= tt("Review appointments") %></a>
             </div>
           </div>
         </div>

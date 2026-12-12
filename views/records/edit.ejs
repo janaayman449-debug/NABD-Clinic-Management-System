@@ -8,62 +8,62 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Record #<%= record.record_id %></span>
-          <h2>Edit medical record</h2>
-          <p><%= record.patient_name %> · visited <%= formatDate(record.appointment_date || record.created_at) %>.</p>
+          <span class="eyebrow"><%= tt("Record #") %><%= record.record_id %></span>
+          <h2><%= tt("Edit medical record") %></h2>
+          <p><%= record.patient_name %> <%= tt("· visited") %> <%= formatDate(record.appointment_date || record.created_at) %>.</p>
         </div>
-        <a href="/records/<%= record.record_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> Back to record</a>
+        <a href="/records/<%= record.record_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> <%= tt("Back to record") %></a>
       </div>
 
       <div class="row g-4">
         <div class="col-xl-8">
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Clinical details</h3><p>Only diagnosis and treatment notes can be amended.</p></div>
-              <% if (requiresApproval) { %><span class="badge badge-soft-amber">Approval required</span><% } else { %><span class="badge badge-soft-green">Direct edit</span><% } %>
+              <div><h3><%= tt("Clinical details") %></h3><p><%= tt("Only diagnosis and treatment notes can be amended.") %></p></div>
+              <% if (requiresApproval) { %><span class="badge badge-soft-amber"><%= tt("Approval required") %></span><% } else { %><span class="badge badge-soft-green"><%= tt("Direct edit") %></span><% } %>
             </div>
             <div class="card-body">
               <% if (errors.form) { %>
-                <div class="alert alert-danger app-alert" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><span><%= errors.form %></span></div>
+                <div class="alert alert-danger app-alert" role="alert"><i class="bi bi-exclamation-octagon-fill"></i><span><%= tt(errors.form) %></span></div>
               <% } %>
 
               <% if (requiresApproval && hasPending) { %>
-                <div class="alert-strip strip-warning mb-3"><i class="bi bi-hourglass-split"></i><span>A change request for this record is already waiting for administrator review. You cannot submit another one until it is reviewed.</span></div>
+                <div class="alert-strip strip-warning mb-3"><i class="bi bi-hourglass-split"></i><span><%= tt("A change request for this record is already waiting for administrator review. You cannot submit another one until it is reviewed.") %></span></div>
               <% } else if (requiresApproval) { %>
-                <div class="alert-strip strip-warning mb-3"><i class="bi bi-shield-exclamation"></i><span>This record is older than 24 hours. Your changes will be sent to an administrator for approval and the original history stays visible until then.</span></div>
+                <div class="alert-strip strip-warning mb-3"><i class="bi bi-shield-exclamation"></i><span><%= tt("This record is older than 24 hours. Your changes will be sent to an administrator for approval and the original history stays visible until then.") %></span></div>
               <% } else if (isOld) { %>
-                <div class="alert-strip strip-info mb-3"><i class="bi bi-shield-check"></i><span>You are an administrator: changes to this older record will be saved directly and written to the activity log.</span></div>
+                <div class="alert-strip strip-info mb-3"><i class="bi bi-shield-check"></i><span><%= tt("You are an administrator: changes to this older record will be saved directly and written to the activity log.") %></span></div>
               <% } else { %>
-                <div class="alert-strip strip-success mb-3"><i class="bi bi-clock-history"></i><span>This record is less than 24 hours old, so your correction saves directly.</span></div>
+                <div class="alert-strip strip-success mb-3"><i class="bi bi-clock-history"></i><span><%= tt("This record is less than 24 hours old, so your correction saves directly.") %></span></div>
               <% } %>
 
-              <form action="/records/<%= record.record_id %>?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" class="app-form" data-loading data-loading-label="Saving…" novalidate>
+              <form action="/records/<%= record.record_id %>?_csrf=<%= csrfToken %>" method="POST" enctype="multipart/form-data" class="app-form" data-loading data-loading-label="<%= tt("Saving…") %>" novalidate>
                 <%- csrfField() %>
                 <div class="mb-3">
-                  <label class="form-label required" for="diagnosis">Diagnosis</label>
+                  <label class="form-label required" for="diagnosis"><%= tt("Diagnosis") %></label>
                   <textarea class="form-control <%= errors.diagnosis ? 'is-invalid' : '' %>" id="diagnosis" name="diagnosis" rows="5" maxlength="4000" required><%= form.diagnosis %></textarea>
-                  <% if (errors.diagnosis) { %><div class="invalid-feedback"><%= errors.diagnosis %></div><% } %>
+                  <% if (errors.diagnosis) { %><div class="invalid-feedback"><%= tt(errors.diagnosis) %></div><% } %>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label" for="treatment_notes">Treatment notes</label>
+                  <label class="form-label" for="treatment_notes"><%= tt("Treatment notes") %></label>
                   <textarea class="form-control <%= errors.treatment_notes ? 'is-invalid' : '' %>" id="treatment_notes" name="treatment_notes" rows="6" maxlength="8000"><%= form.treatment_notes %></textarea>
-                  <% if (errors.treatment_notes) { %><div class="invalid-feedback"><%= errors.treatment_notes %></div><% } %>
+                  <% if (errors.treatment_notes) { %><div class="invalid-feedback"><%= tt(errors.treatment_notes) %></div><% } %>
                 </div>
                 <div class="mb-3">
-                  <label class="form-label" for="attachment">Replace attachment</label>
+                  <label class="form-label" for="attachment"><%= tt("Replace attachment") %></label>
                   <input type="file" class="form-control" id="attachment" name="attachment" accept=".pdf,.jpg,.jpeg,.png">
                   <div class="form-text">
-                    PDF, JPG or PNG · maximum 5 MB.
-                    <% if (record.attachment_path) { %> An attachment already exists — <a href="/records/<%= record.record_id %>/attachment">download the current file</a>.<% } %>
+                    <%= tt("PDF, JPG or PNG · maximum 5 MB.") %>
+                    <% if (record.attachment_path) { %> <%= tt("An attachment already exists —") %> <a href="/records/<%= record.record_id %>/attachment"><%= tt("download the current file") %></a>.<% } %>
                   </div>
                 </div>
 
                 <div class="form-actions">
                   <button type="submit" class="btn btn-primary" <%= requiresApproval && hasPending ? 'disabled' : '' %>>
                     <i class="bi <%= requiresApproval ? 'bi-send-check' : 'bi-check2-circle' %>"></i>
-                    <%= requiresApproval ? 'Submit for administrator approval' : 'Save changes' %>
+                    <%= requiresApproval ? tt("Submit for administrator approval") : tt("Save changes") %>
                   </button>
-                  <a href="/records/<%= record.record_id %>" class="btn btn-light">Cancel</a>
+                  <a href="/records/<%= record.record_id %>" class="btn btn-light"><%= tt("Cancel") %></a>
                 </div>
               </form>
             </div>
@@ -72,23 +72,23 @@
 
         <div class="col-xl-4">
           <div class="card app-card mb-4 sticky-col">
-            <div class="card-header app-card-header"><div><h3>Record context</h3><p>Details that cannot be edited here.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Record context") %></h3><p><%= tt("Details that cannot be edited here.") %></p></div></div>
             <div class="card-body">
               <div class="detail-grid">
-                <div><small>Patient</small><strong><a href="/patients/<%= record.patient_id %>"><%= record.patient_name %></a></strong></div>
-                <div><small>Doctor</small><strong><%= record.doctor_name || 'Unassigned' %></strong></div>
-                <div><small>Visit date</small><strong><%= formatDate(record.appointment_date || record.created_at) %></strong></div>
-                <div><small>Created</small><strong><%= formatDateTime(record.created_at) %></strong></div>
-                <div><small>Last updated</small><strong><%= formatDateTime(record.updated_at || record.created_at) %></strong></div>
-                <div><small>Status</small><strong><span class="badge <%= record.is_archived ? 'badge-soft-slate' : 'badge-soft-green' %>"><%= record.is_archived ? 'Archived' : 'Active' %></span></strong></div>
+                <div><small><%= tt("Patient") %></small><strong><a href="/patients/<%= record.patient_id %>"><%= record.patient_name %></a></strong></div>
+                <div><small><%= tt("Doctor") %></small><strong><%= record.doctor_name || tt("Unassigned") %></strong></div>
+                <div><small><%= tt("Visit date") %></small><strong><%= formatDate(record.appointment_date || record.created_at) %></strong></div>
+                <div><small><%= tt("Created") %></small><strong><%= formatDateTime(record.created_at) %></strong></div>
+                <div><small><%= tt("Last updated") %></small><strong><%= formatDateTime(record.updated_at || record.created_at) %></strong></div>
+                <div><small><%= tt("Status") %></small><strong><span class="badge <%= record.is_archived ? 'badge-soft-slate' : 'badge-soft-green' %>"><%= record.is_archived ? tt("Archived") : tt("Active") %></span></strong></div>
               </div>
               <% if (hasPending) { %>
                 <div class="divider"></div>
                 <div class="security-note">
                   <i class="bi bi-hourglass-split"></i>
                   <div>
-                    <strong>Change pending</strong>
-                    <p>An administrator will review the requested diagnosis and notes. The original record remains unchanged until approval.</p>
+                    <strong><%= tt("Change pending") %></strong>
+                    <p><%= tt("An administrator will review the requested diagnosis and notes. The original record remains unchanged until approval.") %></p>
                   </div>
                 </div>
               <% } %>

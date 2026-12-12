@@ -8,17 +8,17 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Appointment #<%= appointment.appointment_id %></span>
+          <span class="eyebrow"><%= tt("Appointment #") %><%= appointment.appointment_id %></span>
           <h2><%= formatDateLong(appointment.appointment_date) %> · <%= formatTime(appointment.appointment_time) %></h2>
-          <p><%= appointment.patient_name %> with <%= appointment.doctor_name %> · <%= appointment.doctor_specialization %>.</p>
+          <p><bdi><%= appointment.patient_name %></bdi> <%= tt("with") %> <bdi><%= appointment.doctor_name %></bdi> · <bdi><%= appointment.doctor_specialization %></bdi>.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <a href="/appointments" class="btn btn-light"><i class="bi bi-arrow-left"></i> All appointments</a>
-          <% if (canReschedule) { %><a href="/appointments/<%= appointment.appointment_id %>/reschedule" class="btn btn-soft"><i class="bi bi-arrow-repeat"></i> Reschedule</a><% } %>
+          <a href="/appointments" class="btn btn-light"><i class="bi bi-arrow-left"></i> <%= tt("All appointments") %></a>
+          <% if (canReschedule) { %><a href="/appointments/<%= appointment.appointment_id %>/reschedule" class="btn btn-soft"><i class="bi bi-arrow-repeat"></i> <%= tt("Reschedule") %></a><% } %>
           <% if (['Scheduled', 'Rescheduled'].includes(appointment.status)) { %>
             <form action="/appointments/<%= appointment.appointment_id %>/remind" method="POST" class="m-0">
               <%- csrfField() %>
-              <button type="submit" class="btn btn-light"><i class="bi bi-bell"></i> Send reminder</button>
+              <button type="submit" class="btn btn-light"><i class="bi bi-bell"></i> <%= tt("Send reminder") %></button>
             </form>
           <% } %>
         </div>
@@ -28,60 +28,60 @@
         <div class="col-xl-8">
           <div class="card app-card mb-4">
             <div class="card-header app-card-header">
-              <div><h3>Visit details</h3><p>Everything recorded for this booking.</p></div>
-              <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span>
+              <div><h3><%= tt("Visit details") %></h3><p><%= tt("Everything recorded for this booking.") %></p></div>
+              <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= statusLabel(appointment.status) %></span>
             </div>
             <div class="card-body">
               <div class="detail-grid mb-3">
-                <div><small>Patient</small><strong><a href="/patients/<%= appointment.patient_id %>"><%= appointment.patient_name %></a></strong></div>
-                <div><small>Contact</small><strong><%= appointment.patient_phone %></strong></div>
-                <div><small>Doctor</small><strong><%= appointment.doctor_name %></strong></div>
-                <div><small>Specialization</small><strong><%= appointment.doctor_specialization %></strong></div>
-                <div><small>Date</small><strong><%= formatDateLong(appointment.appointment_date) %></strong></div>
-                <div><small>Time</small><strong><%= formatTime(appointment.appointment_time) %></strong></div>
-                <div><small>Consultation fee</small><strong><%= formatMoney(appointment.consultation_fee) %></strong></div>
-                <div><small>Booked</small><strong><%= formatDateTime(appointment.created_at) %></strong></div>
+                <div><small><%= tt("Patient") %></small><strong><a href="/patients/<%= appointment.patient_id %>"><%= appointment.patient_name %></a></strong></div>
+                <div><small><%= tt("Contact") %></small><strong><%= appointment.patient_phone %></strong></div>
+                <div><small><%= tt("Doctor") %></small><strong><%= appointment.doctor_name %></strong></div>
+                <div><small><%= tt("Specialization") %></small><strong><%= appointment.doctor_specialization %></strong></div>
+                <div><small><%= tt("Date") %></small><strong><%= formatDateLong(appointment.appointment_date) %></strong></div>
+                <div><small><%= tt("Time") %></small><strong><%= formatTime(appointment.appointment_time) %></strong></div>
+                <div><small><%= tt("Consultation fee") %></small><strong><%= formatMoney(appointment.consultation_fee) %></strong></div>
+                <div><small><%= tt("Booked") %></small><strong><%= formatDateTime(appointment.created_at) %></strong></div>
               </div>
               <div class="soft-panel">
-                <div class="soft-panel-head"><i class="bi bi-chat-left-text"></i><strong>Reason for visit</strong></div>
-                <p class="mb-0"><%= appointment.reason || 'No reason was recorded for this booking.' %></p>
+                <div class="soft-panel-head"><i class="bi bi-chat-left-text"></i><strong><%= tt("Reason for visit") %></strong></div>
+                <p class="mb-0" dir="auto"><%= appointment.reason ? reasonText(appointment.reason) : tt("No reason was recorded for this booking.") %></p>
               </div>
             </div>
           </div>
 
           <div class="card app-card mb-4">
             <div class="card-header app-card-header">
-              <div><h3>Linked care</h3><p>Medical record and invoice for this visit.</p></div>
+              <div><h3><%= tt("Linked care") %></h3><p><%= tt("Medical record and invoice for this visit.") %></p></div>
             </div>
             <div class="card-body">
               <div class="row g-3">
                 <div class="col-md-6">
                   <div class="soft-panel h-100 mb-0">
-                    <div class="soft-panel-head"><i class="bi bi-file-medical"></i><strong>Medical record</strong></div>
+                    <div class="soft-panel-head"><i class="bi bi-file-medical"></i><strong><%= tt("Medical record") %></strong></div>
                     <% if (record) { %>
-                      <p class="small mb-2"><%= truncate(record.diagnosis, 90) %></p>
-                      <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm">Open record</a>
+                      <p class="small mb-2" dir="auto"><%= truncate(record.diagnosis, 90) %></p>
+                      <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm"><%= tt("Open record") %></a>
                     <% } else { %>
-                      <p class="small mb-2">No record has been added for this visit yet.</p>
+                      <p class="small mb-2"><%= tt("No record has been added for this visit yet.") %></p>
                       <% if (appointment.status === 'Completed' && ['admin', 'doctor'].includes(role)) { %>
-                        <a href="/records/new?patientId=<%= appointment.patient_id %>&appointmentId=<%= appointment.appointment_id %>" class="btn btn-primary btn-sm"><i class="bi bi-file-earmark-plus"></i> Add record</a>
+                        <a href="/records/new?patientId=<%= appointment.patient_id %>&appointmentId=<%= appointment.appointment_id %>" class="btn btn-primary btn-sm"><i class="bi bi-file-earmark-plus"></i> <%= tt("Add record") %></a>
                       <% } else { %>
-                        <span class="row-sub">A doctor can add notes after the visit.</span>
+                        <span class="row-sub"><%= tt("A doctor can add notes after the visit.") %></span>
                       <% } %>
                     <% } %>
                   </div>
                 </div>
                 <div class="col-md-6">
                   <div class="soft-panel h-100 mb-0">
-                    <div class="soft-panel-head"><i class="bi bi-receipt"></i><strong>Invoice</strong></div>
+                    <div class="soft-panel-head"><i class="bi bi-receipt"></i><strong><%= tt("Invoice") %></strong></div>
                     <% if (invoice) { %>
-                      <p class="small mb-2"><%= invoice.invoice_number %> · <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span></p>
-                      <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm">Open invoice</a>
+                      <p class="small mb-2"><%= invoice.invoice_number %> · <span class="badge <%= statusBadgeClass(invoice.status) %>"><%= statusLabel(invoice.status) %></span></p>
+                      <a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm"><%= tt("Open invoice") %></a>
                     <% } else if (canBill) { %>
-                      <p class="small mb-2">This completed visit has not been invoiced yet.</p>
-                      <a href="/billing/invoices/generate?appointmentId=<%= appointment.appointment_id %>" class="btn btn-primary btn-sm"><i class="bi bi-receipt"></i> Generate invoice</a>
+                      <p class="small mb-2"><%= tt("This completed visit has not been invoiced yet.") %></p>
+                      <a href="/billing/invoices/generate?appointmentId=<%= appointment.appointment_id %>" class="btn btn-primary btn-sm"><i class="bi bi-receipt"></i> <%= tt("Generate invoice") %></a>
                     <% } else { %>
-                      <p class="small mb-0">Invoices are generated after the visit is marked Completed.</p>
+                      <p class="small mb-0"><%= tt("Invoices are generated after the visit is marked Completed.") %></p>
                     <% } %>
                   </div>
                 </div>
@@ -91,12 +91,12 @@
 
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Notification log</h3><p>Mock delivery attempts linked to this appointment.</p></div>
-              <span class="badge badge-soft-slate"><%= notifications.length %> message<%= notifications.length === 1 ? '' : 's' %></span>
+              <div><h3><%= tt("Notification log") %></h3><p><%= tt("Mock delivery attempts linked to this appointment.") %></p></div>
+              <span class="badge badge-soft-slate"><%= notifications.length %> <%= plural(notifications.length, t('common.message'), t('common.messages')) %></span>
             </div>
             <div class="card-body">
               <% if (!notifications.length) { %>
-                <p class="text-muted small mb-0">No messages have been logged for this appointment.</p>
+                <p class="text-muted small mb-0"><%= tt("No messages have been logged for this appointment.") %></p>
               <% } else { %>
                 <div class="notification-list">
                   <% notifications.forEach(item => { %>
@@ -104,15 +104,15 @@
                       <span class="notification-icon channel-<%= item.channel %>"><i class="bi bi-<%= item.channel === 'sms' ? 'chat-dots' : 'envelope' %>"></i></span>
                       <div class="notification-body">
                         <div class="d-flex flex-wrap align-items-center gap-2">
-                          <strong class="small"><%= item.channel.toUpperCase() %> to <%= item.recipient_address || item.recipient_name %></strong>
-                          <span class="badge <%= statusBadgeClass(item.status) %>"><%= item.status %></span>
-                          <% if (item.follow_up_required) { %><span class="badge badge-soft-amber">Follow-up</span><% } %>
+                          <strong class="small"><%= channelLabel(item.channel) %> <%= tt("to") %> <bdi><%= item.recipient_address || item.recipient_name %></bdi></strong>
+                          <span class="badge <%= statusBadgeClass(item.status) %>"><%= statusLabel(item.status) %></span>
+                          <% if (item.follow_up_required) { %><span class="badge badge-soft-amber"><%= tt("Follow-up") %></span><% } %>
                         </div>
-                        <p><%= item.message %></p>
+                        <p dir="auto"><%= tt(item.message) %></p>
                         <div class="notification-meta">
                           <span><i class="bi bi-clock"></i> <%= formatDateTime(item.created_at) %></span>
-                          <span><i class="bi bi-arrow-repeat"></i> <%= item.retry_count %>/<%= item.max_retries %> attempts</span>
-                          <a href="/notifications/<%= item.notification_id %>" class="text-link">Open</a>
+                          <span><i class="bi bi-arrow-repeat"></i> <%= item.retry_count %>/<%= item.max_retries %> <%= tt("attempts") %></span>
+                          <a href="/notifications/<%= item.notification_id %>" class="text-link"><%= tt("Open") %></a>
                         </div>
                       </div>
                     </div>
@@ -125,29 +125,29 @@
 
         <div class="col-xl-4">
           <div class="card app-card mb-4">
-            <div class="card-header app-card-header"><div><h3>Manage visit</h3><p>Status follows the clinic workflow.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Manage visit") %></h3><p><%= tt("Status follows the clinic workflow.") %></p></div></div>
             <div class="card-body">
               <% if (['Scheduled', 'Rescheduled'].includes(appointment.status) && canComplete) { %>
-                <form action="/appointments/<%= appointment.appointment_id %>/complete" method="POST" class="m-0 mb-2" data-confirm="Marking this visit Completed unlocks invoicing and medical records." data-confirm-title="Complete this visit?" data-confirm-accept="Yes, mark completed">
+                <form action="/appointments/<%= appointment.appointment_id %>/complete" method="POST" class="m-0 mb-2" data-confirm="<%= tt("Marking this visit Completed unlocks invoicing and medical records.") %>" data-confirm-title="<%= tt("Complete this visit?") %>" data-confirm-accept="<%= tt("Yes, mark completed") %>">
                   <%- csrfField() %>
-                  <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> Mark as Completed</button>
+                  <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> <%= tt("Mark as Completed") %></button>
                 </form>
               <% } %>
               <% if (appointment.status === 'Completed') { %>
-                <div class="alert-strip strip-success mb-2"><i class="bi bi-check2-circle"></i><span>This visit is completed and ready for billing.</span></div>
+                <div class="alert-strip strip-success mb-2"><i class="bi bi-check2-circle"></i><span><%= tt("This visit is completed and ready for billing.") %></span></div>
               <% } %>
               <% if (appointment.status === 'Cancelled') { %>
-                <div class="alert-strip strip-danger mb-2"><i class="bi bi-x-circle"></i><span>This appointment was cancelled. The slot is available again.</span></div>
+                <div class="alert-strip strip-danger mb-2"><i class="bi bi-x-circle"></i><span><%= tt("This appointment was cancelled. The slot is available again.") %></span></div>
               <% } %>
 
               <% if (canCancel) { %>
                 <div class="divider"></div>
-                <div class="form-section-title"><i class="bi bi-x-circle"></i> Cancel appointment</div>
-                <form action="/appointments/<%= appointment.appointment_id %>/cancel" method="POST" class="m-0" data-confirm="The slot will be released and the patient will be notified. The appointment record is kept with a Cancelled status." data-confirm-title="Cancel this appointment?" data-confirm-danger="1" data-confirm-accept="Yes, cancel it">
+                <div class="form-section-title"><i class="bi bi-x-circle"></i> <%= tt("Cancel appointment") %></div>
+                <form action="/appointments/<%= appointment.appointment_id %>/cancel" method="POST" class="m-0" data-confirm="<%= tt("The slot will be released and the patient will be notified. The appointment record is kept with a Cancelled status.") %>" data-confirm-title="<%= tt("Cancel this appointment?") %>" data-confirm-danger="1" data-confirm-accept="<%= tt("Yes, cancel it") %>">
                   <%- csrfField() %>
-                  <label class="form-label" for="cancel_reason">Reason (optional)</label>
-                  <textarea class="form-control mb-2" id="cancel_reason" name="cancel_reason" rows="2" maxlength="300" placeholder="Why is this visit being cancelled?"></textarea>
-                  <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-x-circle"></i> Cancel appointment</button>
+                  <label class="form-label" for="cancel_reason"><%= tt("Reason (optional)") %></label>
+                  <textarea class="form-control mb-2" id="cancel_reason" name="cancel_reason" rows="2" maxlength="300" placeholder="<%= tt("Why is this visit being cancelled?") %>"></textarea>
+                  <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-x-circle"></i> <%= tt("Cancel appointment") %></button>
                 </form>
               <% } %>
               <% if (!canCancel && appointment.status === 'Completed') { %>
@@ -156,13 +156,13 @@
           </div>
 
           <div class="card app-card">
-            <div class="card-header app-card-header"><div><h3>Quick actions</h3><p>Related records and people.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Quick actions") %></h3><p><%= tt("Related records and people.") %></p></div></div>
             <div class="card-body">
               <div class="quick-grid">
-                <a class="quick-action" href="/patients/<%= appointment.patient_id %>"><i class="bi bi-person"></i> Patient profile</a>
-                <a class="quick-action" href="/appointments?doctorId=<%= appointment.doctor_id %>"><i class="bi bi-person-badge"></i> Doctor schedule</a>
-                <% if (invoice) { %><a class="quick-action" href="/billing/invoices/<%= invoice.invoice_id %>"><i class="bi bi-receipt"></i> Invoice</a><% } %>
-                <% if (record) { %><a class="quick-action" href="/records/<%= record.record_id %>"><i class="bi bi-file-medical"></i> Record</a><% } %>
+                <a class="quick-action" href="/patients/<%= appointment.patient_id %>"><i class="bi bi-person"></i> <%= tt("Patient profile") %></a>
+                <a class="quick-action" href="/appointments?doctorId=<%= appointment.doctor_id %>"><i class="bi bi-person-badge"></i> <%= tt("Doctor schedule") %></a>
+                <% if (invoice) { %><a class="quick-action" href="/billing/invoices/<%= invoice.invoice_id %>"><i class="bi bi-receipt"></i> <%= tt("Invoice") %></a><% } %>
+                <% if (record) { %><a class="quick-action" href="/records/<%= record.record_id %>"><i class="bi bi-file-medical"></i> <%= tt("Record") %></a><% } %>
               </div>
             </div>
           </div>

@@ -121,6 +121,8 @@ function statusBadgeClass(status) {
     Completed_Payment: 'badge-soft-green',
     Failed: 'badge-soft-red',
     Refunded: 'badge-soft-slate',
+    Draft: 'badge-soft-slate',
+    Submitted: 'badge-soft-blue',
     Approved: 'badge-soft-green',
     Rejected: 'badge-soft-red',
     Archived: 'badge-soft-slate',

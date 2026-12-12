@@ -1,0 +1,58 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+      <div class="section-heading">
+        <div><span class="eyebrow"><%= tt("Data protection") %></span><h2><%= tt("Backups & recovery") %></h2><p><%= tt("Daily automatic backups plus administrator-triggered copies. Every backup is integrity-checked and stored outside the public web root.") %></p></div>
+      </div>
+      <div class="alert-strip strip-warning mb-4"><i class="bi bi-shield-lock"></i><span><%= tt("Restore is restricted to administrators and requires typing") %> <strong>RESTORE</strong><%= tt(". A fresh pre-restore safety backup is always created first. Never test a restore against the live development database.") %></span></div>
+      <div class="row g-4">
+        <div class="col-xl-4">
+          <div class="card app-card"><div class="card-header app-card-header"><div><h3><%= tt("Create a backup") %></h3><p><%= tt("Online SQLite backup while the app is running.") %></p></div></div><div class="card-body">
+            <form method="POST" action="/admin/backups"><%- csrfField() %>
+              <label class="form-label" for="notes"><%= tt("Notes (optional)") %></label>
+              <input class="form-control mb-3" id="notes" name="notes" maxlength="200" placeholder="<%= tt("e.g. before a schema review") %>">
+              <button class="btn btn-primary w-100" type="submit"><i class="bi bi-database-add"></i> <%= tt("Create manual backup") %></button>
+            </form>
+            <hr>
+            <dl class="row small mb-0"><dt class="col-5"><%= tt("Storage") %></dt><dd class="col-7 text-break"><%= backupDir %></dd><dt class="col-5"><%= tt("Email provider") %></dt><dd class="col-7"><%= provider %></dd></dl>
+          </div></div>
+        </div>
+        <div class="col-xl-8">
+          <div class="card app-card"><div class="card-header app-card-header"><div><h3><%= tt("Backup history") %></h3><p><%= pager.total %> <%= plural(pager.total, t('common.backup'), t('common.backups')) %> recorded.</p></div></div><div class="card-body">
+            <% if (!backups.length) { %><div class="empty-state"><div class="empty-icon"><i class="bi bi-database"></i></div><h3><%= tt("No backups yet") %></h3><p><%= tt("Create the first manual backup, or wait for the daily scheduler.") %></p></div><% } else { %>
+            <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Backup") %></th><th><%= tt("Type") %></th><th><%= tt("Size") %></th><th><%= tt("Integrity") %></th><th><%= tt("Created") %></th><th class="text-end"><%= tt("Actions") %></th></tr></thead><tbody>
+              <% backups.forEach(backup => { %><tr>
+                <td><strong><%= backup.filename || (tt("Backup #") + backup.backup_id) %></strong><br><small class="text-muted"><%= backup.notes || '' %></small></td>
+                <td><span class="badge badge-soft-blue"><%= backup.backup_type ? tt(backup.backup_type) : tt("manual") %></span></td>
+                <td><%= backup.size_bytes ? Math.round(backup.size_bytes / 1024) + tt(" KB") : '—' %></td>
+                <td><span class="badge <%= backup.integrity_status === 'ok' ? 'badge-soft-green' : 'badge-soft-red' %>"><%= backup.integrity_status ? statusLabel(backup.integrity_status) : tt("unknown") %></span></td>
+                <td><%= formatDateTime(backup.created_at) %><br><small class="text-muted"><%= tt("by") %> <%= backup.created_by_name || tt("system") %></small></td>
+                <td class="text-end">
+                  <div class="d-flex flex-wrap gap-1 justify-content-end">
+                    <a class="btn btn-sm btn-light" href="/admin/backups/<%= backup.backup_id %>/download"><i class="bi bi-download"></i></a>
+                    <form method="POST" action="/admin/backups/<%= backup.backup_id %>/validate"><%- csrfField() %><button class="btn btn-sm btn-light" title="<%= tt("Validate integrity") %>"><i class="bi bi-shield-check"></i></button></form>
+                  </div>
+                  <details class="mt-2"><summary class="small text-danger"><%= tt("Restore…") %></summary>
+                    <form method="POST" action="/admin/backups/<%= backup.backup_id %>/restore" class="mt-2"><%- csrfField() %>
+                      <input class="form-control form-control-sm mb-1" name="confirmation" placeholder="<%= tt("Type RESTORE") %>" autocomplete="off" required>
+                      <button class="btn btn-sm btn-danger" type="submit" onclick="return confirm('Restore this backup over the live database? A safety backup will be created first.')"><%= tt("Restore") %></button>
+                    </form>
+                  </details>
+                </td>
+              </tr><% }) %>
+            </tbody></table></div>
+            <% if (pager.pages > 1) { %><nav class="mt-3"><ul class="pagination pagination-sm mb-0"><% for (let p = 1; p <= pager.pages; p += 1) { %><li class="page-item <%= p === pager.page ? 'active' : '' %>"><a class="page-link" href="/admin/backups?page=<%= p %>"><%= p %></a></li><% } %></ul></nav><% } %>
+            <% } %>
+          </div></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

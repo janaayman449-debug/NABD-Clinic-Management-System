@@ -52,9 +52,25 @@ function renderBookingForm(res, {
   });
 }
 
-function handleAppointmentError(error, req, res, fallback) {
+async function handleAppointmentError(error, req, res, fallback) {
   if (error instanceof AppointmentError) {
     const form = bookingForm(req.body);
+    if (['SLOT_TAKEN', 'DOUBLE_BOOKING', 'DOCTOR_UNAVAILABLE', 'DOCTOR_NOT_WORKING'].includes(error.code)) {
+      try {
+        const doctor = form.doctor_id ? Doctor.findById(form.doctor_id) : null;
+        const patient = form.patient_id ? Patient.findById(form.patient_id) : null;
+        await notificationService.notifyUnavailable({
+          staffUser: req.user,
+          patient,
+          doctor,
+          date: form.appointment_date,
+          time: form.appointment_time,
+          alternatives: error.alternatives || []
+        });
+      } catch (notifyError) {
+        console.error('Unavailable-slot notification failed:', notifyError.message);
+      }
+    }
     return renderBookingForm(res, {
       mode: fallback.mode,
       appointment: fallback.appointment || null,
@@ -146,7 +162,7 @@ exports.create = asyncHandler(async (req, res) => {
     req.flash('success', `Appointment #${appointment.appointment_id} booked for ${appointment.patient_name}. A confirmation notification was processed.`);
     return res.redirect(`/appointments/${appointment.appointment_id}`);
   } catch (error) {
-    return handleAppointmentError(error, req, res, { mode: 'create' });
+    return await handleAppointmentError(error, req, res, { mode: 'create' });
   }
 });
 
@@ -292,21 +308,27 @@ exports.remind = (req, res) => {
 
 // JSON endpoint used by the live slot picker.
 exports.apiSlots = (req, res) => {
+  const t = req.t || ((key, fallback) => fallback || key);
   const doctorId = Number.parseInt(req.query.doctorId, 10);
   const dateISO = text(req.query.date);
   const excludeId = Number.parseInt(req.query.exclude, 10) || null;
   if (!doctorId || !dateISO) {
-    return res.status(400).json({ error: 'doctorId and date are required.' });
+    return res.status(400).json({ error: t('error.doctorDateRequired', 'doctorId and date are required.') });
   }
   const doctor = Doctor.findById(doctorId);
-  if (!doctor || !doctor.is_active) return res.status(404).json({ error: 'Doctor not found.' });
+  if (!doctor || !doctor.is_active) {
+    return res.status(404).json({ error: t('error.doctorNotFound', 'Doctor not found.') });
+  }
   const working = DoctorSchedule.workingHours(doctorId, dateISO);
   const slots = appointmentService.getAvailableSlots(doctorId, dateISO, excludeId);
+  const timeLabel = (value) => (res.locals.formatTime ? res.locals.formatTime(value) : formatTime(value));
+  const dateLabel = (value) => (res.locals.formatDateLong ? res.locals.formatDateLong(value) : formatDateLong(value));
   return res.json({
     doctor: { id: doctor.doctor_id, name: doctor.full_name, fee: doctor.consultation_fee },
     working: Boolean(working),
-    schedule: working ? { start: working.start_time, end: working.end_time } : null,
-    slots: slots.map(time => ({ time, label: formatTime(time) })),
+    schedule: working ? { start: timeLabel(working.start_time), end: timeLabel(working.end_time) } : null,
+    slots: slots.map(time => ({ time, label: timeLabel(time) })),
     alternatives: appointmentService.suggestAlternatives(doctorId, dateISO, excludeId, 6)
+      .map(alt => ({ ...alt, label: `${dateLabel(alt.date)} · ${timeLabel(alt.time)}` }))
   });
 };

@@ -3,6 +3,8 @@
  * Requirements: FR-11.1–11.5, FR-12.1–12.4, FR-19.1, BR-4, NFR-02, NFR-14.
  */
 const Invoice = require('../models/Invoice');
+const InvoiceItem = require('../models/InvoiceItem');
+const InsuranceClaim = require('../models/InsuranceClaim');
 const Payment = require('../models/Payment');
 const Insurance = require('../models/Insurance');
 const Patient = require('../models/Patient');
@@ -14,7 +16,24 @@ const { PaymentError } = require('../services/paymentStrategies');
 const asyncHandler = require('../utils/asyncHandler');
 const { text } = require('../utils/validators');
 const { pagination, todayISO, roundMoney } = require('../utils/helpers');
-const { INVOICE_STATUSES, PAYMENT_METHODS } = require('../config/constants');
+const {
+  INVOICE_STATUSES, PAYMENT_METHODS, TAX_RATE_DEFAULT, INVOICE_CLAIM_STATUSES
+} = require('../config/constants');
+
+/** Parse parallel item arrays posted by the invoice line table. */
+function parseItems(body = {}) {
+  const asArray = value => (Array.isArray(value) ? value : value === undefined ? [] : [value]);
+  const descriptions = asArray(body.item_description);
+  const quantities = asArray(body.item_quantity);
+  const prices = asArray(body.item_unit_price);
+  const taxes = asArray(body.item_tax_rate);
+  return descriptions.map((description, index) => ({
+    description: text(description),
+    quantity: text(quantities[index]) || '1',
+    unit_price: text(prices[index]) || '0',
+    tax_rate: text(taxes[index]) || '0'
+  })).filter(row => row.description || Number(row.unit_price) > 0);
+}
 
 function renderGenerate(res, req, {
   selectedId = null, form = {}, errors = {}, message = null, status = 200
@@ -33,7 +52,11 @@ function renderGenerate(res, req, {
       appointment_id: selectedId ? String(selectedId) : '',
       discount_amount: form.discount_amount || '0',
       insurance_id: form.insurance_id || '',
-      notes: form.notes || ''
+      notes: form.notes || '',
+      tax_rate: form.tax_rate === undefined ? String(TAX_RATE_DEFAULT) : String(form.tax_rate),
+      items: form.items && form.items.length
+        ? form.items
+        : [{ description: selected ? `Consultation — ${selected.doctor_name}` : '', quantity: '1', unit_price: selected ? String(selected.consultation_fee) : '', tax_rate: String(TAX_RATE_DEFAULT) }]
     },
     errors,
     message
@@ -115,6 +138,9 @@ exports.showInvoice = (req, res) => {
     pageTitle: invoice.invoice_number,
     activeNav: 'invoices',
     invoice,
+    items: InvoiceItem.findByInvoice(invoice.invoice_id),
+    claims: InsuranceClaim.findByInvoice(invoice.invoice_id),
+    claimStatuses: INVOICE_CLAIM_STATUSES,
     payments: Payment.findByInvoice(invoice.invoice_id),
     canPay: invoice.status !== 'Paid' && Number(invoice.balance) > 0.004,
     canAdjust: true,
@@ -131,11 +157,27 @@ exports.showGenerate = (req, res) => {
 // FR-11.1–11.3 — generate one invoice for a Completed appointment.
 exports.createInvoice = asyncHandler(async (req, res) => {
   const appointmentId = Number.parseInt(req.body.appointment_id, 10) || null;
+  const rawItems = parseItems(req.body);
+  const taxRateInput = text(req.body.tax_rate) || String(TAX_RATE_DEFAULT);
+  // Backwards-compatible default: a single consultation line from the visit fee.
+  if (!rawItems.length && appointmentId) {
+    const appointment = Appointment.findById(appointmentId);
+    if (appointment) {
+      rawItems.push({
+        description: `Consultation — ${appointment.doctor_name || 'Clinic visit'}`,
+        quantity: '1',
+        unit_price: String(appointment.consultation_fee || 0),
+        tax_rate: taxRateInput
+      });
+    }
+  }
   const form = {
     appointment_id: appointmentId ? String(appointmentId) : '',
     discount_amount: text(req.body.discount_amount) || '0',
     insurance_id: text(req.body.insurance_id),
-    notes: text(req.body.notes)
+    notes: text(req.body.notes),
+    tax_rate: text(req.body.tax_rate) || String(TAX_RATE_DEFAULT),
+    items: rawItems.length ? rawItems : [{ description: '', quantity: '1', unit_price: '', tax_rate: String(TAX_RATE_DEFAULT) }]
   };
   const errors = {};
   if (!appointmentId) errors.appointment_id = 'Select a completed appointment.';
@@ -143,6 +185,18 @@ exports.createInvoice = asyncHandler(async (req, res) => {
   if (!Number.isFinite(discount) || discount < 0) errors.discount_amount = 'Discount must be zero or greater.';
   const insuranceId = form.insurance_id ? Number(form.insurance_id) : null;
   if (insuranceId && !Number.isFinite(insuranceId)) errors.insurance_id = 'Select a valid insurance policy.';
+  const taxRate = Number(form.tax_rate || 0);
+  if (!Number.isFinite(taxRate) || taxRate < 0 || taxRate > 100) errors.tax_rate = 'Tax rate must be between 0 and 100.';
+  const validItems = rawItems
+    .map(item => ({
+      description: item.description,
+      quantity: Number(item.quantity),
+      unit_price: Number(item.unit_price),
+      tax_rate: Number(item.tax_rate) || taxRate || 0
+    }))
+    .filter(item => item.description && Number.isFinite(item.quantity) && item.quantity > 0
+      && Number.isFinite(item.unit_price) && item.unit_price >= 0);
+  if (!validItems.length) errors.items = 'Add at least one invoice line with a description, quantity and unit price.';
 
   if (Object.keys(errors).length) {
     return renderGenerate(res, req, {
@@ -155,7 +209,9 @@ exports.createInvoice = asyncHandler(async (req, res) => {
       appointmentId,
       discountAmount: discount,
       insuranceId,
-      notes: form.notes || null
+      notes: form.notes || null,
+      items: validItems,
+      taxRate
     });
     ActivityLog.log({
       userId: req.user.user_id, action: 'INVOICE_GENERATED', entityType: 'Invoice',
@@ -363,11 +419,94 @@ exports.receipt = (req, res) => {
     pageTitle: `Receipt ${invoice.invoice_number}`,
     activeNav: 'invoices',
     invoice,
+    items: InvoiceItem.findByInvoice(invoice.invoice_id),
     payments,
     highlightPayment: paymentId ? payments.find(payment => payment.payment_id === paymentId) || null : null,
     printedAt: new Date()
   });
 };
+
+// Downloadable CSV snapshot of the receipt for accounting.
+exports.receiptCsv = (req, res) => {
+  const invoice = Invoice.findById(req.params.id);
+  if (!invoice) {
+    req.flash('error', 'Invoice not found.');
+    return res.redirect('/billing/invoices');
+  }
+  const items = InvoiceItem.findByInvoice(invoice.invoice_id);
+  const payments = Payment.findByInvoice(invoice.invoice_id);
+  const escape = value => {
+    const valueText = value == null ? '' : String(value);
+    return /[",\n]/.test(valueText) ? `"${valueText.replace(/"/g, '""')}"` : valueText;
+  };
+  const rows = [
+    ['Invoice', invoice.invoice_number],
+    ['Patient', invoice.patient_name],
+    ['Doctor', invoice.doctor_name || ''],
+    ['Visit date', invoice.appointment_date],
+    ['Status', invoice.status],
+    []
+  ];
+  rows.push(['Description', 'Quantity', 'Unit price', 'Line total', 'Tax rate', 'Tax amount']);
+  items.forEach(item => rows.push([
+    item.description, item.quantity, item.line_total, item.line_total, item.tax_rate, item.tax_amount
+  ]));
+  rows.push([]);
+  rows.push(['Subtotal', invoice.subtotal]);
+  rows.push(['Tax', invoice.tax_amount]);
+  rows.push(['Discount', invoice.discount_amount]);
+  rows.push(['Insurance', invoice.insurance_amount]);
+  rows.push(['Payable', invoice.payable_amount]);
+  rows.push(['Paid', invoice.paid_amount]);
+  rows.push(['Balance', invoice.balance]);
+  rows.push([]);
+  rows.push(['Payment date', 'Method', 'Reference', 'Amount', 'Status']);
+  payments.forEach(payment => rows.push([
+    payment.payment_date, payment.method, payment.transaction_id, payment.amount, payment.status
+  ]));
+  const lines = rows.map(row => row.map(escape).join(',')).join('\r\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="receipt-${invoice.invoice_number}.csv"`);
+  res.send(`\uFEFF${lines}`);
+};
+
+// FR-19.1 — insurance claims list for the billing team.
+exports.claims = (req, res) => {
+  const page = Math.max(Number.parseInt(req.query.page, 10) || 1, 1);
+  const pager = pagination(0, page, 10);
+  const { rows, total } = InsuranceClaim.list({ page: pager.page, limit: pager.limit });
+  return res.render('billing/claims', {
+    pageTitle: 'Insurance claims',
+    activeNav: 'claims',
+    claims: rows,
+    statuses: INVOICE_CLAIM_STATUSES,
+    pager: pagination(total, pager.page, pager.limit),
+    query: req.query
+  });
+};
+
+// Update the status of an insurance claim and log the change.
+exports.updateClaim = asyncHandler(async (req, res) => {
+  const claim = InsuranceClaim.findById(req.params.id);
+  if (!claim) {
+    req.flash('error', 'Insurance claim not found.');
+    return res.redirect('/billing/claims');
+  }
+  const status = text(req.body.status);
+  const notes = text(req.body.notes);
+  if (!INVOICE_CLAIM_STATUSES.includes(status)) {
+    req.flash('error', 'Choose a valid claim status.');
+    return res.redirect(`/billing/invoices/${claim.invoice_id}`);
+  }
+  InsuranceClaim.updateStatus(claim.claim_id, status, notes || null);
+  ActivityLog.log({
+    userId: req.user.user_id, action: 'INSURANCE_CLAIM_UPDATED', entityType: 'InsuranceClaim',
+    entityId: claim.claim_id,
+    description: `Claim ${claim.claim_number} marked ${status}`, ip: req.ip
+  });
+  req.flash('success', `Claim ${claim.claim_number} marked ${status}.`);
+  return res.redirect(`/billing/invoices/${claim.invoice_id}`);
+});
 
 // Payment history with filters.
 exports.payments = (req, res) => {

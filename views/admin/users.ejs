@@ -8,69 +8,69 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Access control</span>
-          <h2>User accounts</h2>
-          <p>Create staff and patient accounts, set roles and deactivate access without deleting history.</p>
+          <span class="eyebrow"><%= tt("Access control") %></span>
+          <h2><%= tt("User accounts") %></h2>
+          <p><%= tt("Create staff and patient accounts, set roles and deactivate access without deleting history.") %></p>
         </div>
-        <a href="/admin/users/new" class="btn btn-primary"><i class="bi bi-person-plus"></i> New user</a>
+        <a href="/admin/users/new" class="btn btn-primary"><i class="bi bi-person-plus"></i> <%= tt("New user") %></a>
       </div>
 
       <form method="GET" action="/admin/users" class="filter-bar">
         <div class="form-group grow">
-          <label class="form-label" for="search">Search</label>
+          <label class="form-label" for="search"><%= tt("Search") %></label>
           <div class="search-field">
             <i class="bi bi-search"></i>
-            <input type="search" class="form-control" id="search" name="search" value="<%= filters.search %>" placeholder="Name, email or phone">
+            <input type="search" class="form-control" id="search" name="search" value="<%= filters.search %>" placeholder="<%= tt("Name, email or phone") %>">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label" for="role">Role</label>
+          <label class="form-label" for="role"><%= tt("Role") %></label>
           <select class="form-select" id="role" name="role">
-            <option value="">All roles</option>
+            <option value=""><%= tt("All roles") %></option>
             <% roles.forEach(roleName => { %>
               <option value="<%= roleName %>" <%= filters.role === roleName ? 'selected' : '' %>><%= roleLabels[roleName] %></option>
             <% }) %>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="status">Status</label>
+          <label class="form-label" for="status"><%= tt("Status") %></label>
           <select class="form-select" id="status" name="status">
-            <option value="">All statuses</option>
-            <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>>Active</option>
-            <option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+            <option value=""><%= tt("All statuses") %></option>
+            <option value="active" <%= filters.status === 'active' ? 'selected' : '' %>><%= tt("Active") %></option>
+            <option value="inactive" <%= filters.status === 'inactive' ? 'selected' : '' %>><%= tt("Inactive") %></option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label" for="sort">Sort</label>
+          <label class="form-label" for="sort"><%= tt("Sort") %></label>
           <select class="form-select" id="sort" name="sort">
-            <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>>Newest</option>
-            <option value="oldest" <%= filters.sort === 'oldest' ? 'selected' : '' %>>Oldest</option>
-            <option value="name" <%= filters.sort === 'name' ? 'selected' : '' %>>Name</option>
-            <option value="role" <%= filters.sort === 'role' ? 'selected' : '' %>>Role</option>
+            <option value="newest" <%= filters.sort === 'newest' ? 'selected' : '' %>><%= tt("Newest") %></option>
+            <option value="oldest" <%= filters.sort === 'oldest' ? 'selected' : '' %>><%= tt("Oldest") %></option>
+            <option value="name" <%= filters.sort === 'name' ? 'selected' : '' %>><%= tt("Name") %></option>
+            <option value="role" <%= filters.sort === 'role' ? 'selected' : '' %>><%= tt("Role") %></option>
           </select>
         </div>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
-        <a href="/admin/users" class="btn btn-light">Reset</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> <%= tt("Apply") %></button>
+        <a href="/admin/users" class="btn btn-light"><%= tt("Reset") %></a>
       </form>
 
       <div class="card app-card">
         <div class="card-header app-card-header">
-          <div><h3>Account directory</h3><p><%= pager.total %> account<%= pager.total === 1 ? '' : 's' %> matched.</p></div>
-          <span class="badge badge-soft-slate"><i class="bi bi-shield-lock"></i> Role-based access</span>
+          <div><h3><%= tt("Account directory") %></h3><p><%= pager.total %> <%= plural(pager.total, t('common.account'), t('common.accounts')) %> matched.</p></div>
+          <span class="badge badge-soft-slate"><i class="bi bi-shield-lock"></i> <%= tt("Role-based access") %></span>
         </div>
         <div class="card-body">
           <% if (!users.length) { %>
             <div class="empty-state">
               <div class="empty-icon"><i class="bi bi-people"></i></div>
-              <h3>No accounts found</h3>
-              <p>Try different filters or create a new account.</p>
-              <a href="/admin/users/new" class="btn btn-primary btn-sm">New user</a>
+              <h3><%= tt("No accounts found") %></h3>
+              <p><%= tt("Try different filters or create a new account.") %></p>
+              <a href="/admin/users/new" class="btn btn-primary btn-sm"><%= tt("New user") %></a>
             </div>
           <% } else { %>
             <div class="table-wrap">
               <table class="app-table">
                 <thead>
-                  <tr><th>User</th><th>Role</th><th>Phone</th><th>Status</th><th>Last login</th><th>Created</th><th class="text-end">Actions</th></tr>
+                  <tr><th><%= tt("User") %></th><th><%= tt("Role") %></th><th><%= tt("Phone") %></th><th><%= tt("Status") %></th><th><%= tt("Last login") %></th><th><%= tt("Created") %></th><th class="text-end"><%= tt("Actions") %></th></tr>
                 </thead>
                 <tbody>
                   <% users.forEach(user => { %>
@@ -79,23 +79,23 @@
                         <div class="cell-person">
                           <span class="avatar"><%= initials(user.full_name) %></span>
                           <div>
-                            <span class="row-title d-block"><%= user.full_name %><% if (user.user_id === currentUser.user_id) { %> <span class="badge badge-soft-blue">You</span><% } %></span>
-                            <span class="row-sub"><%= user.email %></span>
+                            <span class="row-title d-block"><%= user.full_name %><% if (user.user_id === currentUser.user_id) { %> <span class="badge badge-soft-blue"><%= tt("You") %></span><% } %></span>
+                            <span class="row-sub"><bdi><%= user.email %></bdi></span>
                           </div>
                         </div>
                       </td>
                       <td><span class="role-pill role-<%= user.role %>"><%= roleLabels[user.role] || user.role %></span></td>
-                      <td><%= user.phone || '—' %></td>
-                      <td><span class="badge <%= user.is_active ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= user.is_active ? 'Active' : 'Inactive' %></span></td>
-                      <td><%= user.last_login ? formatDateTime(user.last_login) : 'Never' %></td>
+                      <td><bdi><%= user.phone || '-' %></bdi></td>
+                      <td><span class="badge <%= user.is_active ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= user.is_active ? tt("Active") : tt("Inactive") %></span></td>
+                      <td><%= user.last_login ? formatDateTime(user.last_login) : tt("Never") %></td>
                       <td><%= formatDate(user.created_at) %></td>
                       <td class="text-end">
                         <div class="table-actions justify-content-end">
-                          <a href="/admin/users/<%= user.user_id %>/edit" class="btn btn-light btn-sm"><i class="bi bi-pencil"></i> Edit</a>
+                          <a href="/admin/users/<%= user.user_id %>/edit" class="btn btn-light btn-sm"><i class="bi bi-pencil"></i> <%= tt("Edit") %></a>
                           <% if (user.user_id !== currentUser.user_id) { %>
-                            <form action="/admin/users/<%= user.user_id %>/toggle" method="POST" class="m-0" data-confirm="<%= user.is_active ? 'The user will be signed out and blocked from signing in. Their history is kept.' : 'The user will be able to sign in again.' %>" data-confirm-title="<%= user.is_active ? 'Deactivate this account?' : 'Activate this account?' %>" data-confirm-danger="<%= user.is_active ? '1' : '0' %>" data-confirm-accept="<%= user.is_active ? 'Yes, deactivate' : 'Yes, activate' %>">
+                            <form action="/admin/users/<%= user.user_id %>/toggle" method="POST" class="m-0" data-confirm="<%= tt(user.is_active ? 'The user will be signed out and blocked from signing in. Their history is kept.' : 'The user will be able to sign in again.') %>" data-confirm-title="<%= tt(user.is_active ? 'Deactivate this account?' : 'Activate this account?') %>" data-confirm-danger="<%= user.is_active ? '1' : '0' %>" data-confirm-accept="<%= tt(user.is_active ? 'Yes, deactivate' : 'Yes, activate') %>">
                               <%- csrfField() %>
-                              <button type="submit" class="btn btn-light btn-sm" title="<%= user.is_active ? 'Deactivate' : 'Activate' %>"><i class="bi bi-<%= user.is_active ? 'pause-circle' : 'play-circle' %>"></i></button>
+                              <button type="submit" class="btn btn-light btn-sm" title="<%= tt(user.is_active ? 'Deactivate' : 'Activate') %>"><i class="bi bi-<%= user.is_active ? 'pause-circle' : 'play-circle' %>"></i></button>
                             </form>
                           <% } %>
                         </div>

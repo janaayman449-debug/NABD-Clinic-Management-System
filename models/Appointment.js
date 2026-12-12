@@ -33,7 +33,7 @@ class Appointment {
 
   static list({
     q = '', patientId = null, doctorId = null, status = '', date = '', from = '', to = '',
-    page = 1, limit = 10, order = 'upcoming'
+    branchId = null, page = 1, limit = 10, order = 'upcoming'
   } = {}) {
     const where = [];
     const params = {};
@@ -66,6 +66,10 @@ class Appointment {
     if (to) {
       where.push('a.appointment_date <= @to');
       params.to = to;
+    }
+    if (branchId) {
+      where.push('a.branch_id = @branchId');
+      params.branchId = Number(branchId);
     }
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
     const orderMap = {
@@ -147,8 +151,8 @@ class Appointment {
   static create(data) {
     const info = Appointment.db().prepare(
       `INSERT INTO Appointments
-       (patient_id, doctor_id, appointment_date, appointment_time, status, reason, created_by)
-       VALUES (@patient_id, @doctor_id, @appointment_date, @appointment_time, @status, @reason, @created_by)`
+       (patient_id, doctor_id, appointment_date, appointment_time, status, reason, created_by, branch_id, cancellation_reason)
+       VALUES (@patient_id, @doctor_id, @appointment_date, @appointment_time, @status, @reason, @created_by, @branch_id, @cancellation_reason)`
     ).run({
       patient_id: data.patient_id,
       doctor_id: data.doctor_id,
@@ -156,7 +160,9 @@ class Appointment {
       appointment_time: data.appointment_time,
       status: data.status || 'Scheduled',
       reason: data.reason || null,
-      created_by: data.created_by || null
+      created_by: data.created_by || null,
+      branch_id: data.branch_id || 1,
+      cancellation_reason: data.cancellation_reason || null
     });
     return Appointment.findById(info.lastInsertRowid);
   }
@@ -170,11 +176,30 @@ class Appointment {
     return Appointment.findById(appointmentId);
   }
 
-  static updateStatus(appointmentId, status) {
+  static updateStatus(appointmentId, status, cancellationReason = null) {
     Appointment.db().prepare(
-      'UPDATE Appointments SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE appointment_id = ?'
-    ).run(status, appointmentId);
+      `UPDATE Appointments SET status = ?, cancellation_reason = COALESCE(?, cancellation_reason),
+       updated_at = CURRENT_TIMESTAMP WHERE appointment_id = ?`
+    ).run(status, cancellationReason || null, appointmentId);
     return Appointment.findById(appointmentId);
+  }
+
+  /** Appointments due within the reminder horizon (Scheduled/Rescheduled only). */
+  static reminderCandidates({ horizonHours = 24, now = new Date() } = {}) {
+    const horizon = new Date(now.getTime() + horizonHours * 60 * 60 * 1000);
+    return Appointment.db().prepare(
+      `SELECT a.*, p.full_name AS patient_name, p.email AS patient_email,
+              p.contact_number AS patient_phone, d.full_name AS doctor_name
+       FROM Appointments a
+       JOIN Patients p ON p.patient_id = a.patient_id
+       JOIN Doctors d ON d.doctor_id = a.doctor_id
+       WHERE a.status IN ('Scheduled','Rescheduled')
+         AND a.appointment_date >= date('now','localtime')
+       ORDER BY a.appointment_date ASC, a.appointment_time ASC`
+    ).all().filter(row => {
+      const at = new Date(`${row.appointment_date}T${row.appointment_time}:00`);
+      return !Number.isNaN(at.getTime()) && at >= now && at <= horizon;
+    });
   }
 
   static updateNotes(appointmentId, reason) {

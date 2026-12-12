@@ -1,0 +1,103 @@
+<%- include('../partials/head', { pageTitle: 'Create a patient account', bodyClass: 'auth-body' }) %>
+<div class="auth-simple">
+  <div class="auth-simple-visual">
+    <a href="/" class="brand-link brand-link-light">
+      <img src="/assets/images/logo.svg" alt="" class="brand-mark">
+      <span class="brand-copy"><strong>NABD</strong><small><%= tt("Clinic") %></small></span>
+    </a>
+    <div>
+      <p class="eyebrow"><%= tt("Patient portal") %></p>
+      <h1><%= tt("Your care,") %> <em>connected.</em></h1>
+      <p><%= tt("Create a secure patient account to book appointments, view your medical records and keep track of your bills.") %></p>
+    </div>
+    <a href="/auth/login" class="simple-back"><i class="bi bi-arrow-left"></i> <%= tt("Already registered? Sign in") %></a>
+  </div>
+  <div class="auth-simple-panel">
+    <div class="auth-card auth-card-wide">
+      <div class="auth-card-head">
+        <span class="auth-kicker"><%= tt("New patient") %></span>
+        <h2><%= tt("Create your account") %></h2>
+        <p><%= tt("All fields marked with") %> <span class="text-danger">*</span> <%= tt("are required.") %></p>
+      </div>
+
+      <% if (errors.form) { %>
+        <div class="alert alert-danger app-alert"><i class="bi bi-exclamation-octagon"></i><span><%= tt(errors.form) %></span></div>
+      <% } %>
+
+      <form action="/auth/register" method="POST" class="auth-form" novalidate>
+        <%- csrfField() %>
+        <div class="row g-3">
+          <div class="col-12">
+            <label class="form-label" for="full_name"><%= tt("Full name") %> <span class="text-danger">*</span></label>
+            <input type="text" class="form-control <%= errors.full_name ? 'is-invalid' : '' %>" id="full_name" name="full_name" value="<%= form.full_name %>" required autofocus autocomplete="name">
+            <% if (errors.full_name) { %><div class="invalid-feedback"><%= tt(errors.full_name) %></div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="email"><%= tt("Email address") %> <span class="text-danger">*</span></label>
+            <input type="email" class="form-control <%= errors.email ? 'is-invalid' : '' %>" id="email" name="email" value="<%= form.email %>" required autocomplete="email">
+            <% if (errors.email) { %><div class="invalid-feedback"><%= tt(errors.email) %></div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="phone"><%= tt("Phone number") %> <span class="text-danger">*</span></label>
+            <input type="tel" class="form-control <%= errors.phone ? 'is-invalid' : '' %>" id="phone" name="phone" value="<%= form.phone %>" required autocomplete="tel">
+            <% if (errors.phone) { %><div class="invalid-feedback"><%= tt(errors.phone) %></div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="date_of_birth"><%= tt("Date of birth") %> <span class="text-danger">*</span></label>
+            <input type="date" class="form-control <%= errors.date_of_birth ? 'is-invalid' : '' %>" id="date_of_birth" name="date_of_birth" value="<%= form.date_of_birth %>" required>
+            <% if (errors.date_of_birth) { %><div class="invalid-feedback"><%= tt(errors.date_of_birth) %></div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="gender"><%= tt("Gender") %> <span class="text-danger">*</span></label>
+            <select class="form-select <%= errors.gender ? 'is-invalid' : '' %>" id="gender" name="gender" required>
+              <option value=""><%= tt("Select…") %></option>
+              <option value="Female" <%= form.gender === 'Female' ? 'selected' : '' %>><%= tt("Female") %></option>
+              <option value="Male" <%= form.gender === 'Male' ? 'selected' : '' %>><%= tt("Male") %></option>
+              <option value="Other" <%= form.gender === 'Other' ? 'selected' : '' %>><%= tt("Other") %></option>
+            </select>
+            <% if (errors.gender) { %><div class="invalid-feedback"><%= tt(errors.gender) %></div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="national_id"><%= tt("National ID") %> <span class="text-danger">*</span></label>
+            <input type="text" inputmode="numeric" pattern="\d{14}" maxlength="14" class="form-control <%= errors.national_id ? 'is-invalid' : '' %>" id="national_id" name="national_id" value="<%= form.national_id %>" required>
+            <div class="form-text"><%= tt("14 digits. Used to prevent duplicate patient records.") %></div>
+            <% if (errors.national_id) { %><div class="invalid-feedback"><%= tt(errors.national_id) %></div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="address"><%= tt("Address") %></label>
+            <input type="text" class="form-control" id="address" name="address" value="<%= form.address %>" autocomplete="street-address">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="password"><%= tt("Password") %> <span class="text-danger">*</span></label>
+            <div class="password-field">
+              <input type="password" class="form-control <%= errors.password ? 'is-invalid' : '' %>" id="password" name="password" required autocomplete="new-password">
+              <button type="button" class="password-toggle" data-toggle-password="#password" aria-label="<%= tt("Show password") %>"><i class="bi bi-eye"></i></button>
+            </div>
+            <div class="form-text"><%= tt("At least 8 characters with a letter and a number.") %></div>
+            <% if (errors.password) { %><div class="invalid-feedback d-block"><%= tt(errors.password) %></div><% } %>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label" for="confirmPassword"><%= tt("Confirm password") %> <span class="text-danger">*</span></label>
+            <div class="password-field">
+              <input type="password" class="form-control <%= errors.confirmPassword ? 'is-invalid' : '' %>" id="confirmPassword" name="confirmPassword" required autocomplete="new-password">
+              <button type="button" class="password-toggle" data-toggle-password="#confirmPassword" aria-label="<%= tt("Show password") %>"><i class="bi bi-eye"></i></button>
+            </div>
+            <% if (errors.confirmPassword) { %><div class="invalid-feedback d-block"><%= tt(errors.confirmPassword) %></div><% } %>
+          </div>
+          <div class="col-12">
+            <div class="form-check">
+              <input class="form-check-input <%= errors.terms ? 'is-invalid' : '' %>" type="checkbox" value="on" id="terms" name="terms" required>
+              <label class="form-check-label" for="terms"><%= tt("I agree to the clinic privacy and treatment notice.") %> <span class="text-danger">*</span></label>
+              <% if (errors.terms) { %><div class="invalid-feedback"><%= tt(errors.terms) %></div><% } %>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg w-100 mt-4"><%= tt("Create patient account") %> <i class="bi bi-arrow-right"></i></button>
+      </form>
+    </div>
+    <p class="auth-panel-foot"><%= tt("Already have an account?") %> <a href="/auth/login"><%= tt("Sign in") %></a></p>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

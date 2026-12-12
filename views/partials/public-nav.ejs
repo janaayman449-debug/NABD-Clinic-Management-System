@@ -2,17 +2,17 @@
   <div class="container public-nav-inner">
     <a href="/" class="brand-link brand-link-light">
       <img src="/assets/images/logo.svg" alt="" class="brand-mark">
-      <span class="brand-copy"><strong>NABD</strong><small>Clinic</small></span>
+      <span class="brand-copy"><strong>NABD</strong><small><%= tt("Clinic") %></small></span>
     </a>
     <div class="public-nav-links d-none d-md-flex">
-      <a href="/#why">Why NABD</a>
-      <a href="/#journey">Patient journey</a>
-      <a href="/doctors">Doctors</a>
-      <a href="/#specialties">Specialties</a>
+      <a href="/#why"><%= tt("Why NABD") %></a>
+      <a href="/#journey"><%= tt("Patient journey") %></a>
+      <a href="/doctors"><%= tt("Doctors") %></a>
+      <a href="/#specialties"><%= tt("Specialties") %></a>
     </div>
     <div class="public-nav-actions">
-      <a href="/auth/login" class="btn btn-ghost-light">Sign in</a>
-      <a href="/auth/login" class="btn btn-light btn-sm">Book a visit <i class="bi bi-arrow-up-right"></i></a>
+      <a href="/auth/login" class="btn btn-ghost-light"><%= tt("Sign in") %></a>
+      <a href="/auth/login" class="btn btn-light btn-sm"><%= tt("Book a visit") %> <i class="bi bi-arrow-up-right"></i></a>
     </div>
   </div>
 </nav>

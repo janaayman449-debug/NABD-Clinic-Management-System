@@ -1,0 +1,36 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow"><%= tt("Clinic intelligence") %></span>
+          <h2><%= tt("Reports") %></h2>
+          <p><%= tt("Database-backed operational and financial reporting with date filtering, CSV export and print support.") %></p>
+        </div>
+      </div>
+      <div class="row g-4">
+        <% cards.forEach(card => { %>
+          <div class="col-md-6 col-xl-4">
+            <a class="card app-card h-100 text-decoration-none" href="<%= card.href %>">
+              <div class="card-body">
+                <div class="stat-icon mb-3"><i class="bi <%= card.icon %>"></i></div>
+                <h3 class="h5"><%= card.title %></h3>
+                <p class="text-muted mb-0"><%= card.text %></p>
+              </div>
+            </a>
+          </div>
+        <% }) %>
+        <% if (!cards.length) { %>
+          <div class="col-12"><div class="empty-state"><h3><%= tt("No reports available") %></h3><p><%= tt("Your role does not currently have report access.") %></p></div></div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

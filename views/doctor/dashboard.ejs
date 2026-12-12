@@ -11,14 +11,14 @@
           <div class="d-flex align-items-center gap-3">
             <span class="avatar avatar-xl"><%= initials(doctor.full_name) %></span>
             <div>
-              <span class="eyebrow mb-1">Doctor workspace · <%= formatDateLong(today) %></span>
-              <h2 class="mb-1" style="font-family: var(--nabd-font-display); font-weight: 600;">Welcome, <%= doctor.full_name.split(' ').slice(0, 2).join(' ') %>.</h2>
-              <p class="mb-0 text-muted small"><%= doctor.specialization %><% if (doctor.qualification) { %> · <%= doctor.qualification %><% } %> · <%= formatMoney(doctor.consultation_fee) %> consultation</p>
+              <span class="eyebrow mb-1"><%= tt("Doctor workspace ·") %> <%= formatDateLong(today) %></span>
+              <h2 class="mb-1" style="font-family: var(--nabd-font-display); font-weight: 600;"><%= tt("Welcome,") %> <%= doctor.full_name.split(' ').slice(0, 2).join(' ') %>.</h2>
+              <p class="mb-0 text-muted small"><bdi><%= doctor.specialization %></bdi><% if (doctor.qualification) { %> · <bdi><%= doctor.qualification %></bdi><% } %> · <%= formatMoney(doctor.consultation_fee) %> <%= tt("consultation") %></p>
             </div>
           </div>
           <div class="d-flex flex-wrap gap-2">
-            <a href="/doctor/appointments" class="btn btn-primary"><i class="bi bi-calendar2-week"></i> My appointments</a>
-            <a href="/doctor/schedule" class="btn btn-soft"><i class="bi bi-clock-history"></i> Availability</a>
+            <a href="/doctor/appointments" class="btn btn-primary"><i class="bi bi-calendar2-week"></i> <%= tt("My appointments") %></a>
+            <a href="/doctor/schedule" class="btn btn-soft"><i class="bi bi-clock-history"></i> <%= tt("Availability") %></a>
           </div>
         </div>
       </section>
@@ -26,27 +26,27 @@
       <div class="stat-grid">
         <a href="/doctor/appointments?date=<%= today %>" class="stat-card text-reset">
           <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-calendar2-check"></i></div></div>
-          <div class="stat-label">Today’s visits</div>
+          <div class="stat-label"><%= tt("Today’s visits") %></div>
           <div class="stat-value"><%= stats.today %></div>
-          <span class="stat-trend"><%= todayAppointments.length %> on the agenda</span>
+          <span class="stat-trend"><%= todayAppointments.length %> <%= tt("on the agenda") %></span>
         </a>
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-check2-circle"></i></div></div>
-          <div class="stat-label">Completed this month</div>
+          <div class="stat-label"><%= tt("Completed this month") %></div>
           <div class="stat-value"><%= stats.completedMonth %></div>
-          <span class="stat-trend">Across all your patients</span>
+          <span class="stat-trend"><%= tt("Across all your patients") %></span>
         </div>
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-people"></i></div></div>
-          <div class="stat-label">Patients seen</div>
+          <div class="stat-label"><%= tt("Patients seen") %></div>
           <div class="stat-value"><%= stats.uniquePatients %></div>
-          <span class="stat-trend">Unique completed visits</span>
+          <span class="stat-trend"><%= tt("Unique completed visits") %></span>
         </div>
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon icon-amber"><i class="bi bi-journal-medical"></i></div></div>
-          <div class="stat-label">Records this month</div>
+          <div class="stat-label"><%= tt("Records this month") %></div>
           <div class="stat-value"><%= stats.recordsMonth %></div>
-          <span class="stat-trend"><%= stats.workingDays %> working day<%= stats.workingDays === 1 ? '' : 's' %> configured</span>
+          <span class="stat-trend"><%= stats.workingDays %> <%= plural(stats.workingDays, t('common.workingDay'), t('common.workingDays')) %> <%= tt("configured") %></span>
         </div>
       </div>
 
@@ -54,15 +54,15 @@
         <div class="dash-col">
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Today’s agenda</h3><p>Your patients in time order.</p></div>
-              <a href="/doctor/appointments?date=<%= today %>" class="text-link">Full list <i class="bi bi-arrow-right"></i></a>
+              <div><h3><%= tt("Today’s agenda") %></h3><p><%= tt("Your patients in time order.") %></p></div>
+              <a href="/doctor/appointments?date=<%= today %>" class="text-link"><%= tt("Full list") %> <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="card-body">
               <% if (!todayAppointments.length) { %>
                 <div class="empty-state py-4">
                   <div class="empty-icon" style="width:54px;height:54px;font-size:1.15rem;"><i class="bi bi-calendar2-week"></i></div>
-                  <h3>No visits today</h3>
-                  <p class="mb-0">Enjoy the quiet, or review your upcoming schedule.</p>
+                  <h3><%= tt("No visits today") %></h3>
+                  <p class="mb-0"><%= tt("Enjoy the quiet, or review your upcoming schedule.") %></p>
                 </div>
               <% } else { %>
                 <div class="day-agenda">
@@ -71,24 +71,24 @@
                       <span class="agenda-time"><%= formatTime(appointment.appointment_time) %></span>
                       <div class="agenda-body">
                         <strong><%= appointment.patient_name %></strong>
-                        <small><%= appointment.reason ? truncate(appointment.reason, 60) : 'No reason recorded' %> · #<%= appointment.appointment_id %></small>
+                        <small dir="auto"><%= appointment.reason ? truncate(reasonText(appointment.reason), 60) : tt("No reason recorded") %> · #<%= appointment.appointment_id %></small>
                       </div>
-                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span>
+                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= statusLabel(appointment.status) %></span>
                       <div class="agenda-actions">
                         <% if (['Scheduled', 'Rescheduled'].includes(appointment.status)) { %>
-                          <form action="/doctor/appointments/<%= appointment.appointment_id %>/complete" method="POST" class="m-0" data-confirm="Mark this visit Completed? You can then add the medical record." data-confirm-title="Complete this visit?" data-confirm-accept="Yes, complete">
+                          <form action="/doctor/appointments/<%= appointment.appointment_id %>/complete" method="POST" class="m-0" data-confirm="<%= tt("Mark this visit Completed? You can then add the medical record.") %>" data-confirm-title="<%= tt("Complete this visit?") %>" data-confirm-accept="<%= tt("Yes, complete") %>">
                             <%- csrfField() %>
-                            <button type="submit" class="btn btn-light btn-sm" title="Complete visit"><i class="bi bi-check2"></i></button>
+                            <button type="submit" class="btn btn-light btn-sm" title="<%= tt("Complete visit") %>"><i class="bi bi-check2"></i></button>
                           </form>
                           <form action="/doctor/appointments/<%= appointment.appointment_id %>/remind" method="POST" class="m-0">
                             <%- csrfField() %>
-                            <button type="submit" class="btn btn-light btn-sm" title="Send reminder"><i class="bi bi-bell"></i></button>
+                            <button type="submit" class="btn btn-light btn-sm" title="<%= tt("Send reminder") %>"><i class="bi bi-bell"></i></button>
                           </form>
                         <% } %>
                         <% if (appointment.status === 'Completed') { %>
-                          <a href="/records/new?patientId=<%= appointment.patient_id %>&appointmentId=<%= appointment.appointment_id %>" class="btn btn-light btn-sm" title="Add record"><i class="bi bi-file-earmark-plus"></i></a>
+                          <a href="/records/new?patientId=<%= appointment.patient_id %>&appointmentId=<%= appointment.appointment_id %>" class="btn btn-light btn-sm" title="<%= tt("Add record") %>"><i class="bi bi-file-earmark-plus"></i></a>
                         <% } %>
-                        <a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm">Open</a>
+                        <a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm"><%= tt("Open") %></a>
                       </div>
                     </div>
                   <% }) %>
@@ -99,26 +99,26 @@
 
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Next appointments</h3><p>Confirmed visits coming up.</p></div>
-              <a href="/doctor/appointments" class="text-link">Manage <i class="bi bi-arrow-right"></i></a>
+              <div><h3><%= tt("Next appointments") %></h3><p><%= tt("Confirmed visits coming up.") %></p></div>
+              <a href="/doctor/appointments" class="text-link"><%= tt("Manage") %> <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="card-body">
               <% if (!upcoming.length) { %>
-                <p class="text-muted small mb-0">No confirmed bookings ahead.</p>
+                <p class="text-muted small mb-0"><%= tt("No confirmed bookings ahead.") %></p>
               <% } else { %>
                 <div class="list-stack">
                   <% upcoming.forEach(appointment => { %>
                     <div class="list-row">
                       <div class="appointment-date-box">
                         <span class="day"><%= String(new Date(appointment.appointment_date + 'T00:00:00').getDate()).padStart(2, '0') %></span>
-                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }) %></span>
+                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString(dateLocale || 'en-GB', { month: 'short' }) %></span>
                       </div>
                       <div class="list-row-body">
                         <strong><%= appointment.patient_name %></strong>
-                        <small><%= formatTime(appointment.appointment_time) %> · <%= appointment.reason ? truncate(appointment.reason, 50) : 'Consultation' %></small>
+                        <small><%= formatTime(appointment.appointment_time) %> · <bdi><%= appointment.reason ? truncate(reasonText(appointment.reason), 50) : tt("Consultation") %></bdi></small>
                       </div>
-                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= appointment.status %></span>
-                      <a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm">Open</a>
+                      <span class="badge <%= statusBadgeClass(appointment.status) %>"><%= statusLabel(appointment.status) %></span>
+                      <a href="/appointments/<%= appointment.appointment_id %>" class="btn btn-light btn-sm"><%= tt("Open") %></a>
                     </div>
                   <% }) %>
                 </div>
@@ -129,45 +129,45 @@
 
         <div class="dash-col">
           <div class="card app-card">
-            <div class="card-header app-card-header"><div><h3>Last seven days</h3><p>Visit volume and completions.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Last seven days") %></h3><p><%= tt("Visit volume and completions.") %></p></div></div>
             <div class="card-body">
               <% const maxWeek = Math.max(...weekRows.map(row => Number(row.total)), 1); %>
               <div class="chart-bars">
                 <% weekRows.forEach(row => { %>
-                  <div class="chart-bar-col" title="<%= formatDate(row.date) %>: <%= row.total %> visits, <%= row.completed %> completed">
+                  <div class="chart-bar-col" title="<%= formatDate(row.date) %>: <%= row.total %> <%= plural(row.total, t('common.visit'), t('common.visits')) %>, <%= row.completed %> <%= t('status.completed') %>">
                     <span class="chart-bar-value"><%= row.total %></span>
                     <div class="chart-bar-track">
                       <div class="chart-bar-fill bar-soft" style="height: <%= Math.max(Math.round((Number(row.total) / maxWeek) * 100), row.total ? 8 : 2) %>%"></div>
                     </div>
-                    <span class="chart-bar-label"><%= new Date(row.date + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' }) %></span>
+                    <span class="chart-bar-label"><%= new Date(row.date + 'T00:00:00').toLocaleDateString(dateLocale || 'en-GB', { weekday: 'short' }) %></span>
                   </div>
                 <% }) %>
               </div>
               <div class="chart-legend">
-                <span><i class="bi bi-circle-fill text-brand" style="font-size:.5rem;"></i> <%= weekRows.reduce((sum, row) => sum + Number(row.completed), 0) %> completed</span>
-                <span><i class="bi bi-circle-fill" style="font-size:.5rem;color:#a43a3a;"></i> <%= weekRows.reduce((sum, row) => sum + Number(row.cancelled), 0) %> cancelled</span>
+                <span><i class="bi bi-circle-fill text-brand" style="font-size:.5rem;"></i> <%= weekRows.reduce((sum, row) => sum + Number(row.completed), 0) %> <%= tt("completed") %></span>
+                <span><i class="bi bi-circle-fill" style="font-size:.5rem;color:#a43a3a;"></i> <%= weekRows.reduce((sum, row) => sum + Number(row.cancelled), 0) %> <%= tt("cancelled") %></span>
               </div>
             </div>
           </div>
 
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Recent records</h3><p>Your latest clinical notes.</p></div>
-              <a href="/doctor/records" class="text-link">All <i class="bi bi-arrow-right"></i></a>
+              <div><h3><%= tt("Recent records") %></h3><p><%= tt("Your latest clinical notes.") %></p></div>
+              <a href="/doctor/records" class="text-link"><%= tt("All") %> <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="card-body">
               <% if (!recentRecords.length) { %>
-                <p class="text-muted small mb-0">No records written yet. Complete a visit to add one.</p>
+                <p class="text-muted small mb-0"><%= tt("No records written yet. Complete a visit to add one.") %></p>
               <% } else { %>
                 <div class="list-stack">
                   <% recentRecords.forEach(record => { %>
                     <div class="list-row">
                       <span class="stat-icon icon-purple" style="width:38px;height:38px;font-size:.95rem;"><i class="bi bi-file-medical"></i></span>
                       <div class="list-row-body">
-                        <strong><%= truncate(record.diagnosis, 64) %></strong>
+                        <strong dir="auto"><%= truncate(record.diagnosis, 64) %></strong>
                         <small><%= record.patient_name %> · <%= formatDate(record.appointment_date || record.created_at) %></small>
                       </div>
-                      <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm">Open</a>
+                      <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm"><%= tt("Open") %></a>
                     </div>
                   <% }) %>
                 </div>
@@ -179,14 +179,14 @@
             <div class="card-body">
               <div class="detail-grid">
                 <% statusCounts && Object.entries(statusCounts).forEach(([status, count]) => { %>
-                  <div><small><%= status %></small><strong><%= count %></strong></div>
+                  <div><small><%= statusLabel(status) %></small><strong><%= count %></strong></div>
                 <% }) %>
               </div>
               <div class="quick-grid mt-3">
-                <a class="quick-action" href="/doctor/patients"><i class="bi bi-people"></i> My patients</a>
-                <a class="quick-action" href="/doctor/records"><i class="bi bi-file-medical"></i> My records</a>
-                <a class="quick-action" href="/notifications"><i class="bi bi-bell"></i> Notifications</a>
-                <a class="quick-action" href="/profile"><i class="bi bi-person-gear"></i> My profile</a>
+                <a class="quick-action" href="/doctor/patients"><i class="bi bi-people"></i> <%= tt("My patients") %></a>
+                <a class="quick-action" href="/doctor/records"><i class="bi bi-file-medical"></i> <%= tt("My records") %></a>
+                <a class="quick-action" href="/notifications"><i class="bi bi-bell"></i> <%= tt("Notifications") %></a>
+                <a class="quick-action" href="/profile"><i class="bi bi-person-gear"></i> <%= tt("My profile") %></a>
               </div>
             </div>
           </div>

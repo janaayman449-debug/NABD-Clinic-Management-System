@@ -12,6 +12,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const Database = require('better-sqlite3');
 const { todayISO, addDays, toISODate, roundMoney } = require('../utils/helpers');
+const { phraseTranslator, formatDate, formatNumber, formatCurrency } = require('../middleware/i18n');
 
 const projectRoot = path.join(__dirname, '..');
 const tmpDir = path.join(__dirname, '.tmp');
@@ -22,6 +23,7 @@ let baseUrl = '';
 let server = null;
 let db = null;
 let uploadedFiles = [];
+let serverStderr = '';
 const results = [];
 
 function cleanupDatabaseFiles() {
@@ -36,6 +38,9 @@ function assert(condition, message) {
 }
 
 function assertStatus(response, expected, label) {
+  if (process.env.DEBUG_TESTS === '1' && response.status !== expected) {
+    console.log(`\n--- ${label} unexpected ${response.status} excerpt ---\n${String(response.text || '').slice(0, 12000)}\n--- end excerpt ---\n`);
+  }
   assert(
     response.status === expected,
     `${label}: expected HTTP ${expected}, got ${response.status}${response.location ? ` -> ${response.location}` : ''}`
@@ -66,6 +71,71 @@ function idFromLocation(response, prefix, label) {
 function parseCsrf(html) {
   const match = String(html || '').match(/name="_csrf" value="([^"]+)"/);
   return match ? match[1] : null;
+}
+
+const ENGLISH_UI_TERMS = [
+  'Dashboard', 'Appointments', 'Patients', 'Doctors', 'Medical Records', 'Invoices',
+  'Payments', 'Reports', 'Notifications', 'Settings', 'Profile', 'Sign in', 'Sign out',
+  'Search', 'Save changes', 'Book appointment', 'Reschedule', 'Generate invoice',
+  'Print receipt', 'No records', 'No upcoming', 'Subtotal', 'Discount', 'Status',
+  'Upcoming', 'Completed', 'Cancelled', 'Scheduled', 'Pending', 'Paid', 'Unpaid',
+  'Active', 'Inactive', 'Receptionist', 'Billing', 'Role', 'Gender', 'Backup',
+  'Restore', 'Validate', 'Download', 'Export', 'Filter', 'Previous', 'Next', 'Showing',
+  'results', 'Actions', 'Details', 'Overview', 'Welcome back', 'Forgot password',
+  'Email address', 'Remember me'
+];
+
+function visibleText(html) {
+  return String(html || '')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<svg\b[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-zA-Z#0-9]+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function sameSiteLinks(html) {
+  const links = [];
+  const pattern = /<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi;
+  let match;
+  while ((match = pattern.exec(String(html || '')))) {
+    const href = match[1].replace(/&amp;/g, '&').trim();
+    if (!href || href.startsWith('#') || href.startsWith('//')) continue;
+    if (!href.startsWith('/')) continue;
+    const pathOnly = href.split('#')[0];
+    if (!pathOnly || pathOnly === '/') continue;
+    links.push(pathOnly);
+  }
+  return links;
+}
+
+function isCrawlableArabicPath(urlPath) {
+  if (!urlPath.startsWith('/') || urlPath.startsWith('//')) return false;
+  if (urlPath.startsWith('/language/') || urlPath.startsWith('/api/') || urlPath.startsWith('/auth/')) return false;
+  if (/\.(css|js|mjs|png|jpe?g|gif|svg|ico|webp|woff2?|ttf|eot|pdf|csv)(\?|$)/i.test(urlPath)) return false;
+  if (/\/(download|attachment)(\/|\?|$)/i.test(urlPath)) return false;
+  return true;
+}
+
+function findEnglishUiText(html) {
+  const text = visibleText(html)
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, ' ')
+    .replace(/https?:\/\/\S+/g, ' ');
+  const hits = [];
+  for (const term of ENGLISH_UI_TERMS) {
+    const pattern = new RegExp(`\\b${term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+    const match = pattern.exec(text);
+    if (!match) continue;
+    const start = Math.max(0, match.index - 50);
+    const excerpt = text.slice(start, match.index + term.length + 70);
+    // Demo user names, free-text appointment reasons, QA notes and the literal
+    // RESTORE confirmation word are data, not untranslated interface copy.
+    if (/\bQA Test Receptionist\b|\bQA booking B for billing\b|\bQA billing note\b|\bRESTORE\b|\b(?:Admin|Doctor|Reception|Billing|Patient)@123\b/.test(excerpt)) continue;
+    hits.push({ term, excerpt });
+  }
+  return hits;
 }
 
 class Client {
@@ -121,7 +191,16 @@ class Client {
   }
 
   post(urlPath, values, options = {}) {
-    const body = values instanceof FormData ? values : new URLSearchParams(values || {});
+    let body;
+    if (values instanceof FormData || values instanceof URLSearchParams) {
+      body = values;
+    } else {
+      body = new URLSearchParams();
+      Object.entries(values || {}).forEach(([key, value]) => {
+        if (Array.isArray(value)) value.forEach(item => body.append(key, item == null ? '' : item));
+        else body.append(key, value == null ? '' : value);
+      });
+    }
     return this.request(urlPath, { ...options, method: 'POST', body });
   }
 
@@ -177,6 +256,7 @@ async function startServer() {
       cwd: projectRoot,
       env: {
         ...process.env,
+        DISABLE_SCHEDULERS: '1',
         PORT: '0',
         DB_PATH: dbPath,
         SESSION_SECRET: 'integration-test-session-secret',
@@ -207,6 +287,7 @@ async function startServer() {
     });
     child.stderr.on('data', chunk => {
       stderr += chunk.toString();
+      serverStderr += chunk.toString();
       if (process.env.DEBUG_TESTS === '1') process.stderr.write(chunk);
     });
     child.on('exit', code => {
@@ -330,20 +411,20 @@ async function main() {
     await invalid.loginExpect(401, 'Invalid email or password');
   });
 
-  await record('Login throttle blocks the 11th failed attempt', async () => {
+  await record('Login throttle blocks after 5 failed attempts', async () => {
     const throttled = new Client('throttle', `nobody.${Date.now()}@nabd.clinic`, 'WrongPass123');
     const page = await throttled.get('/auth/login');
     const token = parseCsrf(page.text);
     let last;
-    for (let attempt = 1; attempt <= 11; attempt += 1) {
+    for (let attempt = 1; attempt <= 6; attempt += 1) {
       last = await throttled.post('/auth/login', {
         email: throttled.email,
         password: throttled.password,
         _csrf: token
       });
-      if (attempt <= 10) assertStatus(last, 401, `failed login ${attempt}`);
+      if (attempt <= 5) assertStatus(last, 401, `failed login ${attempt}`);
     }
-    assertStatus(last, 429, '11th failed login');
+    assertStatus(last, 429, '6th failed login');
     assertIncludes(last.text, 'Too many failed sign-in attempts', 'throttle message');
   });
 
@@ -879,6 +960,520 @@ async function main() {
 
     const blocked = new Client('inactive staff', email, 'TestPass123');
     await blocked.loginExpect(403, 'deactivated');
+  });
+
+  let registrationClient;
+  await record('Public patient registration creates linked user and patient records', async () => {
+    registrationClient = new Client('self-register');
+    const page = await registrationClient.get('/auth/register');
+    assertStatus(page, 200, 'registration page');
+    const token = parseCsrf(page.text);
+    const stamp = Date.now();
+    const nationalId = `9${String(stamp).padStart(13, '0')}`.slice(0, 14);
+    const email = `qa.self.${stamp}@example.com`;
+    const response = await registrationClient.post('/auth/register', {
+      _csrf: token,
+      full_name: 'QA Self Registered Patient',
+      email,
+      phone: `+2011${String(stamp).slice(-8)}`,
+      date_of_birth: '1998-04-12',
+      gender: 'Female',
+      national_id: nationalId,
+      address: 'QA self registration address',
+      password: 'Patient@123',
+      confirmPassword: 'Patient@123',
+      terms: 'on'
+    });
+    assertStatus(response, 302, 'public registration');
+    assert(response.location.startsWith('/auth/login'), `Registration redirected to ${response.location}`);
+    const user = one('SELECT * FROM Users WHERE email = ?', [email]);
+    assert(user && user.role === 'patient', 'Self-registered user was not created');
+    const patientRow = one('SELECT * FROM Patients WHERE user_id = ?', [user.user_id]);
+    assert(patientRow && patientRow.national_id === nationalId, 'Self-registered patient was not linked');
+    assert(patientRow.registration_source === 'self', 'Registration source was not recorded');
+    registrationClient.email = email;
+    registrationClient.password = 'Patient@123';
+    await registrationClient.login();
+    assertStatus(await registrationClient.get('/patient'), 200, 'self-registered patient dashboard');
+  });
+
+  await record('Password reset uses a hashed single-use token and can be completed', async () => {
+    const email = registrationClient.email;
+    const userBefore = one('SELECT * FROM Users WHERE email = ?', [email]);
+    const guest = new Client('reset guest');
+    const page = await guest.get('/auth/forgot-password');
+    const token = parseCsrf(page.text);
+    const response = await guest.post('/auth/forgot-password', { _csrf: token, email });
+    assertStatus(response, 200, 'forgot password response');
+    assertIncludes(response.text, 'Development demo', 'demo reset link label');
+    const match = response.text.match(/\/auth\/reset-password\/([a-f0-9]{64})/);
+    assert(match, 'Demo reset link was not rendered');
+    const rawToken = match[1];
+    const crypto = require('crypto');
+    const digest = crypto.createHash('sha256').update(rawToken).digest('hex');
+    const userAfter = one('SELECT * FROM Users WHERE user_id = ?', [userBefore.user_id]);
+    assert(userAfter.reset_token === digest, 'Reset token was not stored as a SHA-256 digest');
+    assert(userAfter.reset_token !== rawToken, 'Raw reset token was stored in the database');
+    const resetPage = await guest.get(`/auth/reset-password/${rawToken}`);
+    assertStatus(resetPage, 200, 'reset password page');
+    const resetToken = parseCsrf(resetPage.text);
+    const completed = await guest.post('/auth/reset-password', {
+      _csrf: resetToken,
+      token: rawToken,
+      password: 'NewPatient@123',
+      confirmPassword: 'NewPatient@123'
+    });
+    assertStatus(completed, 302, 'complete password reset');
+    const consumed = one('SELECT * FROM Users WHERE user_id = ?', [userBefore.user_id]);
+    assert(!consumed.reset_token && consumed.reset_token_used_at, 'Reset token was not consumed');
+    const reused = await guest.get(`/auth/reset-password/${rawToken}`);
+    assertStatus(reused, 400, 'reusing a consumed reset token');
+    const relogin = new Client('reset login', email, 'NewPatient@123');
+    await relogin.login();
+    assertStatus(await relogin.get('/patient'), 200, 'login with reset password');
+  });
+
+  await record('Invoice line items, tax and an insurance claim are calculated from the database', async () => {
+    const slots = await findSlots(receptionist, 1, 18, 1);
+    const receptionToken = await receptionist.token();
+    const booked = await receptionist.post('/appointments', {
+      _csrf: receptionToken,
+      patient_id: '1',
+      doctor_id: '1',
+      appointment_date: slots.date,
+      appointment_time: slots.slots[0],
+      reason: 'QA tax and claim appointment'
+    });
+    const taxAppointmentId = idFromLocation(booked, '/appointments', 'tax appointment booking');
+    const doctorToken = await doctor.token();
+    const completed = await doctor.post(`/doctor/appointments/${taxAppointmentId}/complete`, { _csrf: doctorToken });
+    assertStatus(completed, 302, 'complete tax appointment');
+
+    const billingToken = await billing.token();
+    const generated = await billing.post('/billing/invoices', {
+      _csrf: billingToken,
+      appointment_id: String(taxAppointmentId),
+      discount_amount: '0',
+      insurance_id: '1',
+      tax_rate: '10',
+      item_description: ['Procedure fee', 'Medication'],
+      item_quantity: ['2', '1'],
+      item_unit_price: ['100', '50'],
+      item_tax_rate: ['10', '0']
+    });
+    const taxInvoiceId = idFromLocation(generated, '/billing/invoices', 'invoice with line items');
+    const invoice = one('SELECT * FROM Invoices WHERE invoice_id = ?', [taxInvoiceId]);
+    assert(Number(invoice.subtotal) === 250, `Subtotal was ${invoice.subtotal}, expected 250`);
+    assert(Number(invoice.tax_amount) === 25, `Tax was ${invoice.tax_amount}, expected 25`);
+    assert(Number(invoice.total_amount) === 275, `Total was ${invoice.total_amount}, expected 275`);
+    assert(Number(invoice.insurance_amount) === 220, `Insurance was ${invoice.insurance_amount}, expected 220`);
+    assert(Number(invoice.payable_amount) === 55, `Payable was ${invoice.payable_amount}, expected 55`);
+    const items = all('SELECT * FROM InvoiceItems WHERE invoice_id = ? ORDER BY item_id', [taxInvoiceId]);
+    assert(items.length === 2, `Expected 2 invoice items, found ${items.length}`);
+    const claim = one('SELECT * FROM InsuranceClaims WHERE invoice_id = ?', [taxInvoiceId]);
+    assert(claim && Number(claim.amount) === 220, 'Insurance claim was not created with the covered amount');
+    assert(claim.status === 'Submitted', `Claim status was ${claim.status}`);
+
+    const invoicePage = await billing.get(`/billing/invoices/${taxInvoiceId}`);
+    assertIncludes(invoicePage.text, invoice.invoice_number, 'invoice detail number');
+    assertIncludes(invoicePage.text, claim.claim_number, 'invoice claim number');
+    assertIncludes(invoicePage.text, 'Procedure fee', 'invoice line item');
+
+    const claimsPage = await billing.get('/billing/claims');
+    assertStatus(claimsPage, 200, 'claims list');
+    assertIncludes(claimsPage.text, claim.claim_number, 'claims list claim');
+    const updatedClaim = await billing.post(`/billing/claims/${claim.claim_id}/status`, {
+      _csrf: billingToken,
+      status: 'Approved',
+      notes: 'QA claim approval'
+    });
+    assertStatus(updatedClaim, 302, 'update claim status');
+    const approved = one('SELECT * FROM InsuranceClaims WHERE claim_id = ?', [claim.claim_id]);
+    assert(approved.status === 'Approved', `Claim status after update was ${approved.status}`);
+  });
+
+  await record('Receipt CSV download contains totals and payment rows', async () => {
+    const response = await billing.get(`/billing/invoices/${invoiceId}/receipt.csv`);
+    assertStatus(response, 200, 'receipt CSV');
+    assert(String(response.headers.get('content-type') || '').includes('text/csv'), 'Receipt CSV content type is wrong');
+    assertIncludes(response.text, invoiceRow.invoice_number, 'CSV invoice number');
+    assertIncludes(response.text, 'Subtotal', 'CSV subtotal row');
+    assertIncludes(response.text, 'Payment date', 'CSV payment header');
+  });
+
+  await record('Administrator manages branches with an audited creation', async () => {
+    const token = await admin.token();
+    const page = await admin.get('/admin/branches');
+    assertStatus(page, 200, 'branches page');
+    const code = `QA${String(Date.now()).slice(-6)}`;
+    const created = await admin.post('/admin/branches', {
+      _csrf: token,
+      name: 'QA Test Branch',
+      code,
+      address: 'QA branch address',
+      phone: '+20255550000',
+      email: 'qa.branch@nabd.clinic',
+      is_active: '1'
+    });
+    assertStatus(created, 302, 'create branch');
+    const branch = one('SELECT * FROM Branches WHERE code = ?', [code]);
+    assert(branch && branch.name === 'QA Test Branch', 'Branch was not stored');
+    const audit = one(
+      "SELECT * FROM ActivityLogs WHERE action = 'BRANCH_CREATED' AND entity_id = ? ORDER BY log_id DESC LIMIT 1",
+      [branch.branch_id]
+    );
+    assert(audit, 'Branch creation was not written to the activity log');
+  });
+
+  await record('Reports render for their allowed roles and export CSV', async () => {
+    const rolePages = [
+      [admin, '/reports'],
+      [billing, '/reports/revenue'],
+      [receptionist, '/reports/appointments'],
+      [doctor, '/reports/doctors']
+    ];
+    for (const [client, reportPath] of rolePages) {
+      assertStatus(await client.get(reportPath), 200, `${client.label} ${reportPath}`);
+    }
+    const csv = await billing.get('/reports/revenue.csv');
+    assertStatus(csv, 200, 'revenue CSV');
+    assert(String(csv.headers.get('content-type') || '').includes('text/csv'), 'Revenue CSV content type is wrong');
+    const forbidden = await patient.get('/reports/appointments');
+    assertStatus(forbidden, 403, 'patient report access');
+  });
+
+  await record('Arabic language switch sets RTL and persists in the session', async () => {
+    const guest = new Client('arabic guest');
+    const switched = await guest.get('/language/ar');
+    assertStatus(switched, 302, 'language switch');
+    const login = await guest.get('/auth/login');
+    assertStatus(login, 200, 'Arabic login page');
+    assertIncludes(login.text, 'dir="rtl"', 'RTL direction');
+    assertIncludes(login.text, 'تسجيل الدخول', 'Arabic sign-in label');
+    await guest.get('/language/en');
+    const english = await guest.get('/auth/login');
+    assertIncludes(english.text, 'dir="ltr"', 'LTR direction after switching back');
+  });
+
+  await record('All five roles render Arabic RTL pages without missing catalog phrases', async () => {
+    const rolePages = [
+      [admin, ['/admin', '/admin/users', '/admin/activity', '/admin/branches', '/admin/backups', '/reports', '/reports/print']],
+      [receptionist, ['/receptionist', '/patients', '/appointments', '/appointments/new', '/reports/appointments']],
+      [doctor, ['/doctor', '/doctor/appointments', '/doctor/schedule', '/doctor/patients', '/doctor/records', '/reports/doctors']],
+      [billing, ['/billing', '/billing/invoices', '/billing/invoices/generate', '/billing/claims', '/billing/payments', '/reports/revenue']],
+      [patient, ['/patient', '/patient/appointments', '/patient/appointments/book', '/patient/records', '/patient/invoices', '/patient/notifications', '/profile']]
+    ];
+
+    const englishUiHits = [];
+    for (const [client, pages] of rolePages) {
+      const switched = await client.get('/language/ar');
+      assertStatus(switched, 302, `${client.label} Arabic switch`);
+      for (const pagePath of pages) {
+        const page = await client.get(pagePath);
+        assertStatus(page, 200, `${client.label} Arabic ${pagePath}`);
+        assertIncludes(page.text, 'dir="rtl"', `${client.label} ${pagePath} RTL`);
+        assertIncludes(page.text, 'lang="ar-EG"', `${client.label} ${pagePath} Arabic lang`);
+        assertIncludes(page.text, 'window.NABD_I18N', `${client.label} ${pagePath} client i18n payload`);
+        assertIncludes(page.text, '"numberLocale":"ar-EG-u-nu-latn"', `${client.label} ${pagePath} Arabic number locale`);
+        assertIncludes(page.text, 'bootstrap.rtl.min.css', `${client.label} ${pagePath} RTL Bootstrap`);
+        if (pagePath === '/admin/users') {
+          fs.writeFileSync(path.join(tmpDir, 'ar-admin-users.html'), page.text, 'utf8');
+          assert(/<bdi>[^<]*@[^<]*<\/bdi>/.test(page.text), 'Arabic users page should isolate email addresses');
+          assert(/<bdi>[^<]*\+?[\d][^<]*<\/bdi>/.test(page.text), 'Arabic users page should isolate phone numbers');
+        }
+        for (const hit of findEnglishUiText(page.text)) {
+          englishUiHits.push({ role: client.label, page: pagePath, ...hit });
+        }
+      }
+      await client.get('/language/en');
+    }
+    fs.writeFileSync(
+      path.join(tmpDir, 'arabic-english-ui-hits.json'),
+      JSON.stringify(englishUiHits, null, 2),
+      'utf8'
+    );
+    if (englishUiHits.length) {
+      console.log(`      Arabic pages still contain ${englishUiHits.length} known English UI term(s); see tests/.tmp/arabic-english-ui-hits.json`);
+    }
+
+    const warnings = serverStderr
+      .split(/\r?\n/)
+      .filter(line => line.includes('[i18n] Missing Arabic phrase'));
+    assert(warnings.length === 0, `Missing Arabic phrase warnings:\n${warnings.join('\n')}`);
+    serverStderr = '';
+  });
+
+  await record('Every linked Arabic page renders RTL without missing catalog phrases', async () => {
+    serverStderr = '';
+    const crawlReport = {};
+    const englishUiHits = [];
+    for (const client of [admin, receptionist, doctor, billing, patient]) {
+      assertStatus(await client.get('/language/ar'), 302, `${client.label} crawl Arabic switch`);
+      const queue = ['/'];
+      const seen = new Set();
+      const visited = [];
+      while (queue.length && visited.length < 300) {
+        const pagePath = queue.shift();
+        if (seen.has(pagePath)) continue;
+        seen.add(pagePath);
+        if (!isCrawlableArabicPath(pagePath)) continue;
+        const page = await client.get(pagePath);
+        if ([301, 302, 303, 307, 308].includes(page.status)) {
+          const location = page.location || '';
+          if (location.startsWith('/') && isCrawlableArabicPath(location) && !seen.has(location)) {
+            queue.push(location);
+          }
+          continue;
+        }
+        // Some shared patient views expose links to modules the current role
+        // cannot open. Authorization is outside this localization audit.
+        if (page.status === 403 || page.status === 404) continue;
+        if (page.status >= 500) {
+          const safeName = pagePath.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '');
+          fs.writeFileSync(path.join(tmpDir, `crawl-error-${client.label.replace(/[^a-z0-9]+/gi, '-')}-${safeName}.html`), page.text, 'utf8');
+          fs.writeFileSync(path.join(tmpDir, 'crawl-error-server.log'), serverStderr, 'utf8');
+        }
+        assert(page.status === 200, `${client.label} Arabic crawl ${pagePath} expected 200, got ${page.status}`);
+        visited.push(pagePath);
+        assertIncludes(page.text, 'dir="rtl"', `${client.label} ${pagePath} crawl RTL`);
+        assertIncludes(page.text, 'lang="ar-EG"', `${client.label} ${pagePath} crawl Arabic lang`);
+        assertIncludes(page.text, 'window.NABD_I18N', `${client.label} ${pagePath} crawl client payload`);
+        for (const hit of findEnglishUiText(page.text)) {
+          englishUiHits.push({ role: client.label, page: pagePath, ...hit });
+        }
+        for (const href of sameSiteLinks(page.text)) {
+          if (!seen.has(href)) queue.push(href);
+        }
+      }
+      crawlReport[client.label] = visited;
+      assert(visited.length > 0, `${client.label} Arabic crawl visited no pages`);
+      await client.get('/language/en');
+    }
+    fs.writeFileSync(
+      path.join(tmpDir, 'arabic-crawl-report.json'),
+      JSON.stringify(crawlReport, null, 2),
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, 'arabic-crawl-english-ui-hits.json'),
+      JSON.stringify(englishUiHits, null, 2),
+      'utf8'
+    );
+    assert(englishUiHits.length === 0, `Arabic crawl found English UI copy: ${JSON.stringify(englishUiHits.slice(0, 3))}`);
+    const warnings = serverStderr
+      .split(/\r?\n/)
+      .filter(line => line.includes('[i18n] Missing Arabic phrase'));
+    assert(warnings.length === 0, `Arabic crawl missing phrases:\n${warnings.join('\n')}`);
+    serverStderr = '';
+  });
+
+  await record('Arabic public, authentication and error pages render RTL', async () => {
+    serverStderr = '';
+    const guest = new Client('Arabic public guest');
+    assertStatus(await guest.get('/language/ar'), 302, 'Arabic public language switch');
+    const pages = [
+      ['/', 200],
+      ['/doctors', 200],
+      ['/auth/login', 200],
+      ['/auth/register', 200],
+      ['/auth/forgot-password', 200],
+      ['/auth/reset-password/not-a-real-token', 400],
+      ['/this-page-does-not-exist', 404]
+    ];
+    const hits = [];
+    for (const [pagePath, expectedStatus] of pages) {
+      const page = await guest.get(pagePath);
+      assertStatus(page, expectedStatus, `Arabic public ${pagePath}`);
+      assertIncludes(page.text, 'dir="rtl"', `Arabic public ${pagePath} RTL`);
+      assertIncludes(page.text, 'lang="ar-EG"', `Arabic public ${pagePath} Arabic lang`);
+      assertIncludes(page.text, 'window.NABD_I18N', `Arabic public ${pagePath} client payload`);
+      for (const hit of findEnglishUiText(page.text)) hits.push({ page: pagePath, ...hit });
+    }
+    assert(hits.length === 0, `Arabic public English UI copy: ${JSON.stringify(hits.slice(0, 3))}`);
+    const warnings = serverStderr
+      .split(/\r?\n/)
+      .filter(line => line.includes('[i18n] Missing Arabic phrase'));
+    assert(warnings.length === 0, `Arabic public missing phrases:\n${warnings.join('\n')}`);
+    serverStderr = '';
+  });
+
+  await record('Arabic authorization error page renders RTL', async () => {
+    serverStderr = '';
+    assertStatus(await patient.get('/language/ar'), 302, 'Arabic forbidden page language switch');
+    const page = await patient.get('/admin');
+    assertStatus(page, 403, 'Arabic forbidden page');
+    assertIncludes(page.text, 'dir="rtl"', 'Arabic forbidden page RTL');
+    assertIncludes(page.text, 'lang="ar-EG"', 'Arabic forbidden page Arabic lang');
+    assertIncludes(page.text, 'window.NABD_I18N', 'Arabic forbidden page client payload');
+    const hits = findEnglishUiText(page.text);
+    assert(hits.length === 0, `Arabic forbidden page English UI copy: ${JSON.stringify(hits.slice(0, 3))}`);
+    const warnings = serverStderr
+      .split(/\r?\n/)
+      .filter(line => line.includes('[i18n] Missing Arabic phrase'));
+    assert(warnings.length === 0, `Arabic forbidden page missing phrases:\n${warnings.join('\n')}`);
+    await patient.get('/language/en');
+    serverStderr = '';
+  });
+
+  await record('All five roles render English LTR pages', async () => {
+    for (const client of [admin, receptionist, doctor, billing, patient]) {
+      await client.get('/language/en');
+    }
+    const rolePages = [
+      [admin, ['/admin', '/admin/users', '/admin/activity', '/reports', '/reports/print']],
+      [receptionist, ['/receptionist', '/patients', '/appointments']],
+      [doctor, ['/doctor', '/doctor/appointments', '/doctor/schedule', '/reports/doctors']],
+      [billing, ['/billing', '/billing/invoices', '/billing/payments', '/reports/revenue']],
+      [patient, ['/patient', '/patient/appointments', '/patient/records', '/patient/invoices', '/profile']]
+    ];
+    for (const [client, pages] of rolePages) {
+      for (const pagePath of pages) {
+        const page = await client.get(pagePath);
+        assertStatus(page, 200, `${client.label} English ${pagePath}`);
+        assertIncludes(page.text, 'dir="ltr"', `${client.label} ${pagePath} LTR`);
+        assertIncludes(page.text, 'lang="en-GB"', `${client.label} ${pagePath} English lang`);
+        assertIncludes(page.text, '"lang":"en"', `${client.label} ${pagePath} client English language`);
+        assertIncludes(page.text, '"numberLocale":"en-GB"', `${client.label} ${pagePath} English number locale`);
+        assertIncludes(page.text, 'bootstrap.min.css', `${client.label} ${pagePath} LTR Bootstrap`);
+      }
+    }
+  });
+
+  await record('Arabic language choice survives refresh, login and logout', async () => {
+    const guest = new Client('arabic persistence guest');
+    assertStatus(await guest.get('/language/ar'), 302, 'persistence language switch');
+
+    const firstLogin = await guest.get('/auth/login');
+    assertStatus(firstLogin, 200, 'persistence login page');
+    assertIncludes(firstLogin.text, 'dir="rtl"', 'persistence initial RTL');
+    assertIncludes(firstLogin.text, 'تسجيل الدخول', 'persistence Arabic sign-in');
+
+    const refreshedLogin = await guest.get('/auth/login');
+    assertIncludes(refreshedLogin.text, 'dir="rtl"', 'persistence refresh RTL');
+
+    guest.email = 'sarah.ahmed@example.com';
+    guest.password = 'Patient@123';
+    const token = parseCsrf(refreshedLogin.text);
+    assert(token, 'persistence login CSRF token');
+    const login = await guest.post('/auth/login', {
+      email: guest.email,
+      password: guest.password,
+      _csrf: token
+    });
+    assertStatus(login, 302, 'persistence patient login');
+
+    const dashboard = await guest.get('/patient');
+    assertStatus(dashboard, 200, 'persistence patient dashboard');
+    assertIncludes(dashboard.text, 'dir="rtl"', 'persistence dashboard RTL');
+    assertIncludes(dashboard.text, 'lang="ar-EG"', 'persistence dashboard lang');
+    assertIncludes(dashboard.text, '"lang":"ar"', 'persistence client language');
+    assert(/[\u0600-\u06FF]/.test(dashboard.text), 'persistence dashboard has Arabic text');
+
+    const refreshedDashboard = await guest.get('/patient');
+    assertIncludes(refreshedDashboard.text, 'dir="rtl"', 'persistence dashboard refresh RTL');
+
+    const profile = await guest.get('/profile');
+    const logoutToken = parseCsrf(profile.text);
+    assert(logoutToken, 'persistence logout CSRF token');
+    assertStatus(await guest.post('/auth/logout', { _csrf: logoutToken }), 302, 'persistence logout');
+
+    const afterLogout = await guest.get('/auth/login?logout=1');
+    assertStatus(afterLogout, 200, 'persistence login page after logout');
+    assertIncludes(afterLogout.text, 'dir="rtl"', 'persistence logout keeps RTL');
+    assertIncludes(afterLogout.text, 'تسجيل الدخول', 'persistence logout keeps Arabic');
+    await guest.get('/language/en');
+  });
+
+  await record('Arabic form validation and flash messages are translated', async () => {
+    const englishToken = await admin.token();
+    assertStatus(await admin.get('/language/ar'), 302, 'validation Arabic switch');
+    const form = await admin.get('/admin/users/new');
+    assertStatus(form, 200, 'Arabic user form');
+    const formToken = parseCsrf(form.text);
+    const invalid = await admin.post('/admin/users', {
+      _csrf: formToken,
+      full_name: '',
+      email: '',
+      role: 'receptionist',
+      password: '',
+      confirmPassword: ''
+    });
+    assertStatus(invalid, 422, 'Arabic invalid user form');
+    assertIncludes(invalid.text, 'dir="rtl"', 'Arabic validation RTL');
+    assertIncludes(invalid.text, 'أدخل الاسم الكامل.', 'Arabic full-name error');
+    assertIncludes(invalid.text, 'هذا الحقل مطلوب.', 'Arabic required-field error');
+
+    const invalidGuest = new Client('arabic invalid login');
+    assertStatus(await invalidGuest.get('/language/ar'), 302, 'Arabic invalid-login switch');
+    const loginPage = await invalidGuest.get('/auth/login');
+    assertStatus(loginPage, 200, 'Arabic login page');
+    const loginToken = parseCsrf(loginPage.text);
+    const badLogin = await invalidGuest.post('/auth/login', {
+      _csrf: loginToken,
+      email: 'wrong.user@example.com',
+      password: 'WrongPass123'
+    });
+    assertStatus(badLogin, 401, 'Arabic invalid login');
+    assertIncludes(badLogin.text, 'البريد الإلكتروني أو كلمة المرور غير صحيحة. يرجى المحاولة مرة أخرى.', 'Arabic sign-in error');
+    assertIncludes(badLogin.text, 'dir="rtl"', 'Arabic sign-in error RTL');
+
+    await admin.get('/language/en');
+    // Keep the original CSRF token valid for later tests that use the same client.
+    if (englishToken) admin.csrf = englishToken;
+  });
+
+  await record('Locale-aware formatting keeps Latin digits and Arabic month and currency labels', async () => {
+    const arabicDate = formatDate('2026-12-21', 'ar');
+    assertIncludes(arabicDate, 'ديسمبر', 'Arabic month name');
+    assert(/\d/.test(arabicDate), 'Arabic date should keep Latin digits');
+    const arabicNumber = formatNumber(1234.5, 'ar');
+    assertIncludes(arabicNumber, '1,234.5', 'Arabic number formatting');
+    const arabicMoney = formatCurrency(1234.5, 'ar');
+    assertIncludes(arabicMoney, '1,234.50', 'Arabic currency amount');
+    assertIncludes(arabicMoney, 'EGP', 'Arabic currency code');
+    assertIncludes(formatDate('2026-12-21', 'en'), 'Dec', 'English month name');
+    assertIncludes(formatNumber(1234.5, 'en'), '1,234.5', 'English number formatting');
+  });
+
+  await record('Arabic backend patterns translate dynamic validation and notification messages', async () => {
+    const tr = phraseTranslator('ar');
+    const cases = [
+      ['Monday: enter valid start and end times.', 'الاثنين: أدخل أوقات بدء وانتهاء صالحة.'],
+      ['Tuesday: the working window must be at least 30 minutes.', 'الثلاثاء: يجب أن تكون فترة العمل 30 دقيقة على الأقل.'],
+      ['Prescription 1: medication is required.', 'الوصفة 1: الدواء مطلوب.'],
+      ['Backup failed integrity validation: checksum mismatch', 'فشل التحقق من سلامة النسخة الاحتياطية'],
+      ['The invoice already has payments of 100.00. The new payable amount cannot be lower.', 'الفاتورة لديها مدفوعات بقيمة'],
+      ['Invalid Email recipient address.', 'عنوان البريد الإلكتروني للمستلم غير صالح.'],
+      ['Email gateway unavailable (simulated failure).', 'بوابة البريد الإلكتروني غير متاحة (فشل محاكى).'],
+      ['Claim CLM-2026-0001 marked Approved', 'تم تعليم المطالبة'],
+      ['Created Receptionist account for QA Test Receptionist', 'تم إنشاء حساب'],
+      ['Reception registered patient Nada Samir', 'سجّل الاستقبال المريض'],
+      ['Cash payment of EGP 100.00 received', 'تم استلام دفعة نقدًا'],
+      ['Completed visit for Sarah Ahmed', 'تم إكمال زيارة'],
+      ['Invoice INV generated for a completed visit', 'تم إنشاء الفاتورة'],
+      ['Password reset requested; email status: not_configured.', 'حالة البريد الإلكتروني: غير مهيأ'],
+      ['Hello Ahmed Fathy, your appointment with Dr. Nour Salem is confirmed. — NABD Clinic', 'تم تأكيد موعدك']
+    ];
+    for (const [source, expected] of cases) {
+      const translated = tr(source);
+      assertIncludes(translated, expected, `Arabic pattern ${source}`);
+    }
+    assert(tr('Monday: enter valid start and end times.').includes('الاثنين'), 'Arabic day name is missing');
+    assert(phraseTranslator('en')('Monday: enter valid start and end times.') === 'Monday: enter valid start and end times.', 'English pattern output changed');
+  });
+
+  await record('Administrator can create and validate a database backup', async () => {
+    const token = await admin.token();
+    const created = await admin.post('/admin/backups', { _csrf: token, notes: 'QA automated backup' });
+    assertStatus(created, 302, 'create backup');
+    const backup = one('SELECT * FROM Backups ORDER BY backup_id DESC LIMIT 1');
+    assert(backup && backup.filename, 'Backup record was not created');
+    assert(backup.integrity_status === 'ok', `Backup integrity status was ${backup.integrity_status}`);
+    assert(/^[a-f0-9]{64}$/.test(String(backup.checksum_sha256 || '')), 'Backup checksum is missing');
+    const validated = await admin.post(`/admin/backups/${backup.backup_id}/validate`, { _csrf: token });
+    assertStatus(validated, 302, 'validate backup');
+    const downloaded = await admin.get(`/admin/backups/${backup.backup_id}/download`);
+    assertStatus(downloaded, 200, 'download backup');
   });
 
   await record('Logout destroys the authenticated session', async () => {

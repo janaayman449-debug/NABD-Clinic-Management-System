@@ -8,55 +8,55 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Clinical documentation</span>
-          <h2><%= roleView === 'doctor' ? 'My medical records' : 'Medical records' %></h2>
-          <p><%= roleView === 'doctor' ? 'Records you have written, including prescriptions and attachments.' : 'Search diagnoses and notes. Archived records are kept and can be filtered, never deleted.' %></p>
+          <span class="eyebrow"><%= tt("Clinical documentation") %></span>
+          <h2><%= roleView === 'doctor' ? tt("My medical records") : tt("Medical records") %></h2>
+          <p><%= roleView === 'doctor' ? tt("Records you have written, including prescriptions and attachments.") : tt("Search diagnoses and notes. Archived records are kept and can be filtered, never deleted.") %></p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <% if (canApprove) { %><a href="/records/pending" class="btn btn-soft"><i class="bi bi-clipboard-check"></i> Approvals</a><% } %>
-          <% if (canCreate) { %><a href="/records/new" class="btn btn-primary"><i class="bi bi-file-earmark-plus"></i> New record</a><% } %>
+          <% if (canApprove) { %><a href="/records/pending" class="btn btn-soft"><i class="bi bi-clipboard-check"></i> <%= tt("Approvals") %></a><% } %>
+          <% if (canCreate) { %><a href="/records/new" class="btn btn-primary"><i class="bi bi-file-earmark-plus"></i> <%= tt("New record") %></a><% } %>
         </div>
       </div>
 
       <form method="GET" action="/records" class="filter-bar">
         <div class="form-group grow">
-          <label class="form-label" for="q">Search</label>
+          <label class="form-label" for="q"><%= tt("Search") %></label>
           <div class="search-field">
             <i class="bi bi-search"></i>
-            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="Patient, diagnosis, notes or record ID">
+            <input type="search" class="form-control" id="q" name="q" value="<%= filters.q %>" placeholder="<%= tt("Patient, diagnosis, notes or record ID") %>">
           </div>
         </div>
         <div class="form-group">
-          <label class="form-label" for="archived">Archive filter</label>
+          <label class="form-label" for="archived"><%= tt("Archive filter") %></label>
           <select class="form-select" id="archived" name="archived">
-            <option value="0" <%= filters.archived === '0' ? 'selected' : '' %>>Active records</option>
-            <option value="1" <%= filters.archived === '1' ? 'selected' : '' %>>Archived only</option>
-            <option value="all" <%= filters.archived === 'all' ? 'selected' : '' %>>All records</option>
+            <option value="0" <%= filters.archived === '0' ? 'selected' : '' %>><%= tt("Active records") %></option>
+            <option value="1" <%= filters.archived === '1' ? 'selected' : '' %>><%= tt("Archived only") %></option>
+            <option value="all" <%= filters.archived === 'all' ? 'selected' : '' %>><%= tt("All records") %></option>
           </select>
         </div>
         <% if (filters.patientId) { %><input type="hidden" name="patientId" value="<%= filters.patientId %>"><% } %>
-        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> Apply</button>
-        <a href="/records" class="btn btn-light">Reset</a>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> <%= tt("Apply") %></button>
+        <a href="/records" class="btn btn-light"><%= tt("Reset") %></a>
       </form>
 
       <div class="card app-card">
         <div class="card-header app-card-header">
-          <div><h3>Record list</h3><p><%= pager.total %> record<%= pager.total === 1 ? '' : 's' %> matched.</p></div>
-          <span class="badge badge-soft-purple"><i class="bi bi-file-medical"></i> <%= filters.archived === '1' ? 'Archived' : (filters.archived === 'all' ? 'All' : 'Active') %></span>
+          <div><h3><%= tt("Record list") %></h3><p><%= pager.total %> <%= plural(pager.total, t('common.record'), t('common.records')) %> matched.</p></div>
+          <span class="badge badge-soft-purple"><i class="bi bi-file-medical"></i> <%= filters.archived === '1' ? tt("Archived") : (filters.archived === 'all' ? tt("All") : tt("Active")) %></span>
         </div>
         <div class="card-body">
           <% if (!records.length) { %>
             <div class="empty-state">
               <div class="empty-icon"><i class="bi bi-file-earmark-medical"></i></div>
-              <h3>No records found</h3>
-              <p>Try a different search or archive filter.</p>
-              <% if (canCreate) { %><a href="/records/new" class="btn btn-primary btn-sm">Create a record</a><% } %>
+              <h3><%= tt("No records found") %></h3>
+              <p><%= tt("Try a different search or archive filter.") %></p>
+              <% if (canCreate) { %><a href="/records/new" class="btn btn-primary btn-sm"><%= tt("Create a record") %></a><% } %>
             </div>
           <% } else { %>
             <div class="table-wrap">
               <table class="app-table">
                 <thead>
-                  <tr><th>Patient</th><th>Diagnosis</th><th>Doctor</th><th>Visit date</th><th>Prescriptions</th><th>Status</th><th class="text-end">Actions</th></tr>
+                  <tr><th><%= tt("Patient") %></th><th><%= tt("Diagnosis") %></th><th><%= tt("Doctor") %></th><th><%= tt("Visit date") %></th><th><%= tt("Prescriptions") %></th><th><%= tt("Status") %></th><th class="text-end"><%= tt("Actions") %></th></tr>
                 </thead>
                 <tbody>
                   <% records.forEach(record => { %>
@@ -65,17 +65,17 @@
                         <a href="/patients/<%= record.patient_id %>" class="row-title d-block"><%= record.patient_name %></a>
                         <span class="row-sub">#<%= record.record_id %></span>
                       </td>
-                      <td><%= truncate(record.diagnosis, 70) %><% if (record.pending_changes) { %><div class="row-sub"><span class="badge badge-soft-amber">Change pending</span></div><% } %></td>
-                      <td><%= record.doctor_name || '—' %><div class="row-sub"><%= record.doctor_specialization || 'Unassigned' %></div></td>
+                      <td dir="auto"><%= truncate(record.diagnosis, 70) %><% if (record.pending_changes) { %><div class="row-sub"><span class="badge badge-soft-amber"><%= tt("Change pending") %></span></div><% } %></td>
+                      <td><%= record.doctor_name || '—' %><div class="row-sub"><%= record.doctor_specialization || tt("Unassigned") %></div></td>
                       <td><%= formatDate(record.appointment_date || record.created_at) %></td>
                       <td><span class="badge badge-soft-blue"><%= record.prescription_count %></span></td>
                       <td>
-                        <% if (record.is_archived) { %><span class="badge badge-soft-slate">Archived</span>
-                        <% } else { %><span class="badge badge-soft-green">Active</span><% } %>
+                        <% if (record.is_archived) { %><span class="badge badge-soft-slate"><%= tt("Archived") %></span>
+                        <% } else { %><span class="badge badge-soft-green"><%= tt("Active") %></span><% } %>
                       </td>
                       <td class="text-end">
                         <div class="table-actions justify-content-end">
-                          <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm"><i class="bi bi-eye"></i> Open</a>
+                          <a href="/records/<%= record.record_id %>" class="btn btn-light btn-sm"><i class="bi bi-eye"></i> <%= tt("Open") %></a>
                           <% if (canCreate) { %><a href="/records/<%= record.record_id %>/edit" class="btn btn-light btn-sm"><i class="bi bi-pencil"></i></a><% } %>
                         </div>
                       </td>

@@ -1,24 +1,24 @@
 <% if (successMessages && successMessages.length) { %>
   <% successMessages.forEach(message => { %>
     <div class="alert alert-success alert-dismissible fade show app-alert" role="status">
-      <i class="bi bi-check-circle-fill"></i><span><%= message %></span>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <i class="bi bi-check-circle-fill"></i><span><%= tt(message) %></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('a11y.close') %>"></button>
     </div>
   <% }) %>
 <% } %>
 <% if (errorMessages && errorMessages.length) { %>
   <% errorMessages.forEach(message => { %>
     <div class="alert alert-danger alert-dismissible fade show app-alert" role="alert">
-      <i class="bi bi-exclamation-octagon-fill"></i><span><%= message %></span>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <i class="bi bi-exclamation-octagon-fill"></i><span><%= tt(message) %></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('a11y.close') %>"></button>
     </div>
   <% }) %>
 <% } %>
 <% if (infoMessages && infoMessages.length) { %>
   <% infoMessages.forEach(message => { %>
     <div class="alert alert-info alert-dismissible fade show app-alert" role="status">
-      <i class="bi bi-info-circle-fill"></i><span><%= message %></span>
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+      <i class="bi bi-info-circle-fill"></i><span><%= tt(message) %></span>
+      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="<%= t('a11y.close') %>"></button>
     </div>
   <% }) %>
 <% } %>

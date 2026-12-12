@@ -1,13 +1,13 @@
-<aside class="sidebar" id="appSidebar" aria-label="Main navigation">
+<aside class="sidebar" id="appSidebar" aria-label="<%= tt("Main navigation") %>">
   <div class="sidebar-brand">
     <a href="/" class="brand-link">
       <img src="/assets/images/logo.svg" alt="" class="brand-mark">
       <span class="brand-copy">
         <strong>NABD</strong>
-        <small>Clinic</small>
+        <small><%= t('nav.clinic') %></small>
       </span>
     </a>
-    <button class="sidebar-close d-lg-none" type="button" data-sidebar-close aria-label="Close navigation">
+    <button class="sidebar-close d-lg-none" type="button" data-sidebar-close aria-label="<%= tt("Close navigation") %>">
       <i class="bi bi-x-lg"></i>
     </button>
   </div>
@@ -15,63 +15,71 @@
   <div class="sidebar-context">
     <span class="context-dot"></span>
     <div>
-      <small>Signed in as</small>
-      <strong><%= roleLabels[role] || 'Guest' %></strong>
+      <small><%= t('common.signedInAs') %></small>
+      <strong><%= roleLabels[role] || tt("Guest") %></strong>
     </div>
   </div>
 
   <nav class="sidebar-nav">
     <% if (role === 'patient') { %>
-      <span class="nav-label">My care</span>
-      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/patient"><i class="bi bi-grid-1x2"></i><span>Overview</span></a>
-      <a class="nav-item <%= activeNav === 'book' ? 'active' : '' %>" href="/patient/appointments/book"><i class="bi bi-calendar-plus"></i><span>Book a visit</span></a>
-      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/patient/appointments"><i class="bi bi-calendar2-week"></i><span>My appointments</span></a>
-      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/patient/records"><i class="bi bi-file-medical"></i><span>Medical records</span></a>
-      <a class="nav-item <%= activeNav === 'billing' ? 'active' : '' %>" href="/patient/invoices"><i class="bi bi-receipt"></i><span>Bills &amp; receipts</span></a>
-      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/patient/notifications"><i class="bi bi-bell"></i><span>Notifications</span></a>
-      <span class="nav-label">Account</span>
-      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span>My profile</span></a>
+      <span class="nav-label"><%= t('nav.myCare') %></span>
+      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/patient"><i class="bi bi-grid-1x2"></i><span><%= t('nav.overview') %></span></a>
+      <a class="nav-item <%= activeNav === 'book' ? 'active' : '' %>" href="/patient/appointments/book"><i class="bi bi-calendar-plus"></i><span><%= t('nav.bookVisit') %></span></a>
+      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/patient/appointments"><i class="bi bi-calendar2-week"></i><span><%= t('nav.myAppointments') %></span></a>
+      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/patient/records"><i class="bi bi-file-medical"></i><span><%= t('nav.medicalRecords') %></span></a>
+      <a class="nav-item <%= activeNav === 'billing' ? 'active' : '' %>" href="/patient/invoices"><i class="bi bi-receipt"></i><span><%= t('nav.billsReceipts') %></span></a>
+      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/patient/notifications"><i class="bi bi-bell"></i><span><%= t('nav.notifications') %></span></a>
+      <span class="nav-label"><%= t('nav.account') %></span>
+      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span><%= t('nav.myProfile') %></span></a>
     <% } else if (role === 'doctor') { %>
-      <span class="nav-label">Clinic</span>
-      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/doctor"><i class="bi bi-grid-1x2"></i><span>My day</span></a>
-      <a class="nav-item <%= activeNav === 'schedule' ? 'active' : '' %>" href="/doctor/schedule"><i class="bi bi-clock-history"></i><span>Availability</span></a>
-      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/doctor/appointments"><i class="bi bi-calendar2-week"></i><span>Appointments</span></a>
-      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/doctor/patients"><i class="bi bi-people"></i><span>My patients</span></a>
-      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/doctor/records"><i class="bi bi-file-medical"></i><span>Medical records</span></a>
-      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/notifications"><i class="bi bi-bell"></i><span>Notifications</span></a>
-      <span class="nav-label">Account</span>
-      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span>My profile</span></a>
+      <span class="nav-label"><%= t('nav.clinic') %></span>
+      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/doctor"><i class="bi bi-grid-1x2"></i><span><%= t('nav.myDay') %></span></a>
+      <a class="nav-item <%= activeNav === 'schedule' ? 'active' : '' %>" href="/doctor/schedule"><i class="bi bi-clock-history"></i><span><%= t('nav.availability') %></span></a>
+      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/doctor/appointments"><i class="bi bi-calendar2-week"></i><span><%= t('nav.appointments') %></span></a>
+      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/doctor/patients"><i class="bi bi-people"></i><span><%= t('nav.myPatients') %></span></a>
+      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/doctor/records"><i class="bi bi-file-medical"></i><span><%= t('nav.medicalRecords') %></span></a>
+      <a class="nav-item <%= activeNav === 'reports' ? 'active' : '' %>" href="/reports/doctors"><i class="bi bi-bar-chart-line"></i><span><%= t('nav.myPerformance') %></span></a>
+      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/notifications"><i class="bi bi-bell"></i><span><%= t('nav.notifications') %></span></a>
+      <span class="nav-label"><%= t('nav.account') %></span>
+      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span><%= t('nav.myProfile') %></span></a>
     <% } else if (role === 'receptionist') { %>
-      <span class="nav-label">Front desk</span>
-      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/receptionist"><i class="bi bi-grid-1x2"></i><span>Front desk</span></a>
-      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/patients"><i class="bi bi-people"></i><span>Patients</span></a>
-      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/appointments"><i class="bi bi-calendar2-week"></i><span>Appointments</span></a>
-      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/records"><i class="bi bi-file-medical"></i><span>Medical records</span></a>
-      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/notifications"><i class="bi bi-bell"></i><span>Notifications</span></a>
-      <span class="nav-label">Account</span>
-      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span>My profile</span></a>
+      <span class="nav-label"><%= t('nav.frontDesk') %></span>
+      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/receptionist"><i class="bi bi-grid-1x2"></i><span><%= t('nav.frontDesk') %></span></a>
+      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/patients"><i class="bi bi-people"></i><span><%= t('nav.patients') %></span></a>
+      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/appointments"><i class="bi bi-calendar2-week"></i><span><%= t('nav.appointments') %></span></a>
+      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/records"><i class="bi bi-file-medical"></i><span><%= t('nav.medicalRecords') %></span></a>
+      <a class="nav-item <%= activeNav === 'reports' ? 'active' : '' %>" href="/reports/appointments"><i class="bi bi-bar-chart-line"></i><span><%= t('nav.appointmentReports') %></span></a>
+      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/notifications"><i class="bi bi-bell"></i><span><%= t('nav.notifications') %></span></a>
+      <span class="nav-label"><%= t('nav.account') %></span>
+      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span><%= t('nav.myProfile') %></span></a>
     <% } else if (role === 'billing') { %>
-      <span class="nav-label">Finance</span>
-      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/billing"><i class="bi bi-grid-1x2"></i><span>Billing overview</span></a>
-      <a class="nav-item <%= activeNav === 'invoices' ? 'active' : '' %>" href="/billing/invoices"><i class="bi bi-receipt"></i><span>Invoices</span></a>
-      <a class="nav-item <%= activeNav === 'payments' ? 'active' : '' %>" href="/billing/payments"><i class="bi bi-credit-card"></i><span>Payments</span></a>
-      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/patients"><i class="bi bi-people"></i><span>Patient billing</span></a>
-      <span class="nav-label">Account</span>
-      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span>My profile</span></a>
+      <span class="nav-label"><%= t('nav.finance') %></span>
+      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/billing"><i class="bi bi-grid-1x2"></i><span><%= t('nav.billingOverview') %></span></a>
+      <a class="nav-item <%= activeNav === 'invoices' ? 'active' : '' %>" href="/billing/invoices"><i class="bi bi-receipt"></i><span><%= t('nav.invoices') %></span></a>
+      <a class="nav-item <%= activeNav === 'payments' ? 'active' : '' %>" href="/billing/payments"><i class="bi bi-credit-card"></i><span><%= t('nav.payments') %></span></a>
+      <a class="nav-item <%= activeNav === 'claims' ? 'active' : '' %>" href="/billing/claims"><i class="bi bi-shield-check"></i><span><%= t('nav.insuranceClaims') %></span></a>
+      <a class="nav-item <%= activeNav === 'reports' ? 'active' : '' %>" href="/reports/revenue"><i class="bi bi-bar-chart-line"></i><span><%= t('nav.revenueReports') %></span></a>
+      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/patients"><i class="bi bi-people"></i><span><%= t('nav.patientBilling') %></span></a>
+      <span class="nav-label"><%= t('nav.account') %></span>
+      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span><%= t('nav.myProfile') %></span></a>
     <% } else if (role === 'admin') { %>
-      <span class="nav-label">Overview</span>
-      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/admin"><i class="bi bi-grid-1x2"></i><span>Administrator</span></a>
-      <a class="nav-item <%= activeNav === 'activity' ? 'active' : '' %>" href="/admin/activity"><i class="bi bi-activity"></i><span>Activity log</span></a>
-      <span class="nav-label">Clinic operations</span>
-      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/patients"><i class="bi bi-people"></i><span>Patients</span></a>
-      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/appointments"><i class="bi bi-calendar2-week"></i><span>Appointments</span></a>
-      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/records"><i class="bi bi-file-medical"></i><span>Medical records</span></a>
-      <a class="nav-item <%= activeNav === 'approvals' ? 'active' : '' %>" href="/records/pending"><i class="bi bi-clipboard-check"></i><span>Record approvals</span></a>
-      <a class="nav-item <%= activeNav === 'billing' ? 'active' : '' %>" href="/billing"><i class="bi bi-receipt"></i><span>Billing</span></a>
-      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/notifications"><i class="bi bi-bell"></i><span>Notifications</span></a>
-      <span class="nav-label">Administration</span>
-      <a class="nav-item <%= activeNav === 'users' ? 'active' : '' %>" href="/admin/users"><i class="bi bi-shield-lock"></i><span>User accounts</span></a>
-      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span>My profile</span></a>
+      <span class="nav-label"><%= t('nav.overview') %></span>
+      <a class="nav-item <%= activeNav === 'dashboard' ? 'active' : '' %>" href="/admin"><i class="bi bi-grid-1x2"></i><span><%= t('nav.administrator') %></span></a>
+      <a class="nav-item <%= activeNav === 'activity' ? 'active' : '' %>" href="/admin/activity"><i class="bi bi-activity"></i><span><%= t('nav.activityLog') %></span></a>
+      <span class="nav-label"><%= t('nav.clinicOperations') %></span>
+      <a class="nav-item <%= activeNav === 'patients' ? 'active' : '' %>" href="/patients"><i class="bi bi-people"></i><span><%= t('nav.patients') %></span></a>
+      <a class="nav-item <%= activeNav === 'appointments' ? 'active' : '' %>" href="/appointments"><i class="bi bi-calendar2-week"></i><span><%= t('nav.appointments') %></span></a>
+      <a class="nav-item <%= activeNav === 'records' ? 'active' : '' %>" href="/records"><i class="bi bi-file-medical"></i><span><%= t('nav.medicalRecords') %></span></a>
+      <a class="nav-item <%= activeNav === 'approvals' ? 'active' : '' %>" href="/records/pending"><i class="bi bi-clipboard-check"></i><span><%= t('nav.recordApprovals') %></span></a>
+      <a class="nav-item <%= activeNav === 'billing' ? 'active' : '' %>" href="/billing"><i class="bi bi-receipt"></i><span><%= t('nav.billing') %></span></a>
+      <a class="nav-item <%= activeNav === 'claims' ? 'active' : '' %>" href="/billing/claims"><i class="bi bi-shield-check"></i><span><%= t('nav.insuranceClaims') %></span></a>
+      <a class="nav-item <%= activeNav === 'reports' ? 'active' : '' %>" href="/reports"><i class="bi bi-bar-chart-line"></i><span><%= t('nav.reports') %></span></a>
+      <a class="nav-item <%= activeNav === 'notifications' ? 'active' : '' %>" href="/notifications"><i class="bi bi-bell"></i><span><%= t('nav.notifications') %></span></a>
+      <span class="nav-label"><%= t('nav.administration') %></span>
+      <a class="nav-item <%= activeNav === 'users' ? 'active' : '' %>" href="/admin/users"><i class="bi bi-shield-lock"></i><span><%= t('nav.userAccounts') %></span></a>
+      <a class="nav-item <%= activeNav === 'branches' ? 'active' : '' %>" href="/admin/branches"><i class="bi bi-buildings"></i><span><%= t('nav.branches') %></span></a>
+      <a class="nav-item <%= activeNav === 'backups' ? 'active' : '' %>" href="/admin/backups"><i class="bi bi-database-check"></i><span><%= t('nav.backups') %></span></a>
+      <a class="nav-item <%= activeNav === 'profile' ? 'active' : '' %>" href="/profile"><i class="bi bi-person-gear"></i><span><%= t('nav.myProfile') %></span></a>
     <% } %>
   </nav>
 
@@ -79,13 +87,13 @@
     <div class="sidebar-tip">
       <i class="bi bi-heart-pulse"></i>
       <div>
-        <strong>Care, coordinated.</strong>
-        <span>One clinic. One record.</span>
+        <strong><%= t('common.careCoordinated') %></strong>
+        <span><%= t('common.oneClinic') %></span>
       </div>
     </div>
     <form action="/auth/logout" method="POST" class="m-0">
       <%- csrfField() %>
-      <button type="submit" class="btn btn-sidebar-logout w-100"><i class="bi bi-box-arrow-left"></i> Sign out</button>
+      <button type="submit" class="btn btn-sidebar-logout w-100"><i class="bi bi-box-arrow-left"></i> <%= tt("Sign out") %></button>
     </form>
   </div>
 </aside>

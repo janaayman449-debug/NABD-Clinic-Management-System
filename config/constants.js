@@ -27,5 +27,14 @@ module.exports = {
   MAX_PAGE_SIZE: 50,
   NOTIFICATION_MAX_RETRIES: 3,
   UPLOAD_MAX_BYTES: 5 * 1024 * 1024,
-  UPLOAD_ALLOWED_MIME: ['application/pdf', 'image/jpeg', 'image/png']
+  UPLOAD_ALLOWED_MIME: ['application/pdf', 'image/jpeg', 'image/png'],
+  LANGUAGES: ['en', 'ar'],
+  DEFAULT_LANGUAGE: 'en',
+  DEFAULT_BRANCH_ID: 1,
+  REMINDER_HORIZON_HOURS: Number(process.env.REMINDER_HORIZON_HOURS || 24),
+  REMINDER_INTERVAL_MINUTES: Number(process.env.REMINDER_INTERVAL_MINUTES || 15),
+  BACKUP_INTERVAL_HOURS: Number(process.env.BACKUP_INTERVAL_HOURS || 24),
+  BACKUP_RETENTION_DAYS: Number(process.env.BACKUP_RETENTION_DAYS || 0),
+  TAX_RATE_DEFAULT: Number(process.env.DEFAULT_TAX_RATE || 0),
+  INVOICE_CLAIM_STATUSES: ['Draft', 'Submitted', 'Approved', 'Rejected', 'Paid']
 };

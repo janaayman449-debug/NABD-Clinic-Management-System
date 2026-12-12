@@ -7,6 +7,8 @@ const router = express.Router();
 
 router.get('/login', requireGuest, authController.showLogin);
 router.post('/login', requireGuest, loginLimiter, authController.login);
+router.get('/register', requireGuest, authController.showRegister);
+router.post('/register', requireGuest, authController.register);
 router.post('/logout', requireLogin, authController.logout);
 
 router.get('/forgot-password', requireGuest, authController.showForgotPassword);

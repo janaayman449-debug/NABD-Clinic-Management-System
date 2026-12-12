@@ -203,7 +203,8 @@ exports.create = asyncHandler(async (req, res) => {
         appointment_id: appointment ? appointment.appointment_id : null,
         diagnosis: form.diagnosis,
         treatment_notes: form.treatment_notes || null,
-        attachment_path: attachmentPath
+        attachment_path: attachmentPath,
+        branch_id: appointment?.branch_id || req.user.branch_id || 1
       });
       recordId = record.record_id;
       prescriptions.forEach(row => {

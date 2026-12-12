@@ -8,10 +8,10 @@ This matrix links requirements to their implementation and to the verification a
 |---|---|---|---|
 | FR-01.1 | Email/password login, bcrypt, logout | `controllers/authController.js`, `middleware/auth.js`, `middleware/rateLimit.js` | TC-01, TC-03, TC-34 |
 | FR-01.2 | Role-based post-login home | `config/constants.js`, `controllers/dashboardController.js`, `routes/receptionist.js` | TC-01 |
-| FR-01.3 | Password reset with mock email link | `controllers/authController.js`, `models/User.js`, `views/auth/forgot-password.ejs`, `views/auth/reset-password.ejs` | Not automated; implemented demo workflow |
+| FR-01.3 | Password reset with expiring, single-use, hashed token and provider-ready email | `controllers/authController.js`, `models/User.js`, `services/emailService.js`, `views/auth/forgot-password.ejs`, `views/auth/reset-password.ejs` | TC-36; real provider delivery not configured |
 | FR-01.4 | Inactive account rejection and session controls | `middleware/auth.js`, `models/User.js` | TC-33 (inactive account); idle-timeout expiry not automated |
-| FR-01.5 | Login throttle, 10 failures / 15 minutes / IP + email | `middleware/rateLimit.js`, `routes/auth.js` | TC-04 |
-| FR-02.1 | Patient registration and optional insurance | `controllers/patientController.js`, `models/Patient.js`, `models/Insurance.js`, `views/patients/form.ejs` | TC-07 |
+| FR-01.5 | Persistent login throttle, 5 failures / 15 minutes / IP + email | `middleware/rateLimit.js`, `models/LoginAttempt.js`, `routes/auth.js` | TC-04 |
+| FR-02.1 | Staff and public patient registration with optional insurance | `controllers/patientController.js`, `controllers/authController.js`, `models/Patient.js`, `models/Insurance.js`, `views/patients/form.ejs`, `views/auth/register.ejs` | TC-07, TC-35 |
 | FR-02.2 | Server-side patient validation | `controllers/patientController.js`, `utils/validators.js` | TC-07; invalid-field variants not separately automated |
 | FR-02.3 | Duplicate patient detection | `models/Patient.findDuplicate`, `controllers/patientController.js` | TC-08 |
 | FR-02.4 | Patient update and active/inactive state | `controllers/patientController.js`, `models/Patient.js`, `views/patients/show.ejs` | Not automated as a separate update/toggle test |
@@ -40,8 +40,8 @@ This matrix links requirements to their implementation and to the verification a
 | FR-16.2 | Patient record ownership and prescriptions | `controllers/portalController.js`, `routes/patient.js` | TC-32 |
 | FR-11.1 | Invoice list, search and detail | `controllers/billingController.js`, `models/Invoice.js`, `views/billing/` | Invoice status/detail covered by TC-25/TC-28; list filters not automated |
 | FR-11.2 | Completed-only, one-invoice-per-appointment | `services/billingService.js`, unique `Invoices.appointment_id` constraint | TC-13, TC-25, TC-26 |
-| FR-11.3 | Consultation-fee totals and invoice number | `services/billingService.generateInvoice`, `models/Invoice.nextInvoiceNumber` | TC-25 (totals); number format not separately asserted |
-| FR-11.4 | Discount and insurance adjustment | `services/billingService.js`, `views/billing/adjust.ejs` | TC-25 (discount); insurance adjustment not separately automated |
+| FR-11.3 | Line-item totals, quantity, unit price, tax and invoice number | `services/billingService.js`, `models/InvoiceItem.js`, `models/Invoice.nextInvoiceNumber` | TC-25, TC-37, TC-38 |
+| FR-11.4 | Discount, invoice tax, insurance coverage and claim ledger | `services/billingService.js`, `models/InsuranceClaim.js`, `controllers/billingController.js`, `views/billing/adjust.ejs`, `views/billing/claims.ejs` | TC-25, TC-37 |
 | FR-11.5 | Invoice status Pending/Partially Paid/Paid | `services/billingService.js`, `models/Invoice.updateStatus` | TC-25, TC-27, TC-28 |
 | FR-12.1 | Cash, Card and Insurance payment methods | `services/paymentStrategies.js`, `controllers/billingController.js` | TC-27 (Card), TC-28 (Cash); Insurance method not separately automated |
 | FR-12.2 | Partial, zero/negative and over-balance payment rules | `controllers/billingController.js`, `services/paymentStrategies.js` | TC-26 (overpayment), TC-27 (partial); zero/negative not separately automated |
@@ -61,7 +61,7 @@ This matrix links requirements to their implementation and to the verification a
 
 | Requirement | Summary | Primary implementation | Verification |
 |---|---|---|---|
-| NFR-01 | Responsive, polished Bootstrap UI, validation/empty/flash states | `public/css/app.css`, `public/js/app.js`, `views/partials/`, all views | Compile check; page rendering in TC-01 and workflows; visual quality is not automated |
+| NFR-01 | Responsive, polished Bootstrap UI, validation/empty/flash states | `public/css/app.css`, `public/js/app.js`, `views/partials/`, all views | Compile check; TC-01 and workflows; 390 px DOM viewport checks for all five roles; physical-device visual review not performed |
 | NFR-02 | Printable receipts/pages | `views/billing/receipt.ejs`, `public/js/app.js` | TC-28 asserts the print control and receipt rendering |
 | NFR-03 | Application security controls | `middleware/`, `controllers/`, `models/`, EJS templates | TC-05, TC-06, TC-07, TC-09, TC-21, TC-33 |
 | NFR-04 | Maintainable MVC and services | `routes/`, `controllers/`, `models/`, `services/`, `middleware/` | Structural inspection; compile check |
@@ -94,8 +94,28 @@ This matrix links requirements to their implementation and to the verification a
 | Middleware chain | `middleware/auth.js`, `csrf.js`, `rateLimit.js` | TC-02, TC-04, TC-05, TC-06, TC-33 |
 | MVC | routes/controllers/models/views | Application starts and all tested routes render |
 
-## 4. Coverage notes
+## 4. Phase 3 extension coverage
 
-- `Not automated` means the requirement was implemented and reviewed but not directly exercised by the 34-case suite. It is not marked as a passing test.
-- The suite focuses on high-risk workflows: authorization, CSRF, XSS/SQL injection, slot integrity, approval rules, money calculations, retry limits and ownership.
-- Visual responsiveness, real provider integration, performance under load and the optional backup module remain outside the automated scope.
+These items extend the original Phase 2 scope and are mapped separately so they are not confused with the original numbered SRS requirements.
+
+| Item | Implementation | Verification / status |
+|---|---|---|
+| Public patient registration | `controllers/authController.showRegister/register`, `views/auth/register.ejs`, `models/User.js`, `models/Patient.js` | TC-35 passed; duplicate email/national ID and 14-digit validation enforced server-side |
+| Password reset with provider-ready email | `controllers/authController.js`, `services/emailService.js`, `models/User.js` | TC-36 passed for hashing, expiry and single use; Resend/SendGrid delivery requires credentials; demo links are shown only outside production |
+| Invoice line items, tax and receipt CSV | `models/InvoiceItem.js`, `services/billingService.js`, `controllers/billingController.js`, `views/billing/` | TC-37 and TC-38 passed; totals are computed from stored items |
+| Insurance claim ledger | `models/InsuranceClaim.js`, `controllers/billingController.js`, `views/billing/claims.ejs` | TC-37 passed for automatic claim creation and status update; no external payer integration exists |
+| Reports and CSV export | `models/Report.js`, `controllers/reportController.js`, `routes/reports.js`, `views/reports/` | TC-40 passed for role access, filters and CSV; no charting/BI engine |
+| Multi-branch management | `models/Branch.js`, `controllers/adminController.js`, `routes/admin.js`, `views/admin/branches.ejs` | TC-39 passed for audited creation and access control; branch scoping is applied to staff records where assigned |
+| Backup, validation and download | `services/backupService.js`, `controllers/backupController.js`, `routes/admin.js`, `views/admin/backups.ejs` | TC-42 passed; isolated restore drill passed; retention is opt-in |
+| Arabic/English and RTL shell | `locales/en.js`, `locales/ar.js`, `middleware/i18n.js`, `public/css/app.css` | TC-41 passed for shell, navigation, auth chrome and RTL layout; page bodies outside the shell remain English |
+| Automatic appointment reminders | `services/reminderScheduler.js`, `models/Notification.js` | Scheduler is wired and deduplicated by `event_key`; automatic delivery timing is not separately automated |
+| Versioned migrations | `database/migrations.js`, `config/db.js` | Live migration evidence: all 16 users and all domain rows preserved; automatic pre-migration backup created |
+| Security hardening | `app.js`, `middleware/`, session secret validation | Additional headers, HSTS when HTTPS and production session-secret checks implemented; HTTPS deployment not tested |
+
+## 5. Coverage notes
+
+- `Not automated` means the requirement was implemented and reviewed but not directly exercised by the 42-case suite. It is not marked as a passing test.
+- The suite focuses on high-risk workflows: authorization, CSRF, XSS/SQL injection, slot integrity, approval rules, money calculations, retry limits, ownership, registration, reset security, reports, branches, i18n and backups.
+- Responsive layout was additionally checked at a 390 px viewport for all five roles; physical-device visual review and formal accessibility scanning remain manual.
+- Real email/SMS delivery, real card acquiring and HTTPS deployment remain external configuration tasks and are not claimed as verified.
+- The backup/restore path has an isolated drill; the live database itself was not restored.

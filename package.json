@@ -8,6 +8,7 @@
     "dev": "nodemon app.js",
     "seed": "node database/seed.js",
     "check": "node tests/compile-check.js",
+    "check:i18n": "node tests/check-locales.js",
     "test": "node tests/run-tests.js"
   },
   "keywords": [

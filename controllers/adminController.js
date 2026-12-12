@@ -35,10 +35,22 @@ exports.dashboard = (req, res) => {
   const followUp = Notification.countFollowUp();
   const pendingApprovals = RecordChangeRequest.countPending();
   const unbilled = Appointment.completedWithoutInvoice().length;
-  if (failedNotifications) alerts.push({ type: 'danger', icon: 'bi-envelope-exclamation', text: `${failedNotifications} notification${failedNotifications === 1 ? '' : 's'} failed to send.`, href: '/notifications?status=failed' });
-  if (followUp) alerts.push({ type: 'warning', icon: 'bi-person-check', text: `${followUp} appointment${followUp === 1 ? '' : 's'} need staff follow-up.`, href: '/notifications?followUp=1' });
-  if (pendingApprovals) alerts.push({ type: 'info', icon: 'bi-clipboard-check', text: `${pendingApprovals} medical record edit${pendingApprovals === 1 ? '' : 's'} waiting for approval.`, href: '/records/pending' });
-  if (unbilled) alerts.push({ type: 'warning', icon: 'bi-receipt', text: `${unbilled} completed appointment${unbilled === 1 ? '' : 's'} not invoiced yet.`, href: '/billing/invoices/generate' });
+  if (failedNotifications) {
+    const key = failedNotifications === 1 ? 'admin.alert.failedNotification' : 'admin.alert.failedNotifications';
+    alerts.push({ type: 'danger', icon: 'bi-envelope-exclamation', text: req.t(key, '', { count: failedNotifications }), href: '/notifications?status=failed' });
+  }
+  if (followUp) {
+    const key = followUp === 1 ? 'admin.alert.followUpOne' : 'admin.alert.followUpMany';
+    alerts.push({ type: 'warning', icon: 'bi-person-check', text: req.t(key, '', { count: followUp }), href: '/notifications?followUp=1' });
+  }
+  if (pendingApprovals) {
+    const key = pendingApprovals === 1 ? 'admin.alert.pendingApprovalOne' : 'admin.alert.pendingApprovalMany';
+    alerts.push({ type: 'info', icon: 'bi-clipboard-check', text: req.t(key, '', { count: pendingApprovals }), href: '/records/pending' });
+  }
+  if (unbilled) {
+    const key = unbilled === 1 ? 'admin.alert.unbilledOne' : 'admin.alert.unbilledMany';
+    alerts.push({ type: 'warning', icon: 'bi-receipt', text: req.t(key, '', { count: unbilled }), href: '/billing/invoices/generate' });
+  }
 
   return res.render('admin/dashboard', {
     pageTitle: 'Administrator overview',
@@ -88,7 +100,6 @@ exports.users = (req, res) => {
     filters: { search, role, status, sort },
     pager: pagerWithTotal,
     roles: ROLES,
-    roleLabels: ROLE_LABELS,
     query: req.query
   });
 };
@@ -119,7 +130,6 @@ exports.showCreateUser = (req, res) => {
     form: userFormData(),
     errors: {},
     roles: ROLES,
-    roleLabels: ROLE_LABELS,
     genders: GENDERS
   });
 };
@@ -163,8 +173,7 @@ exports.createUser = asyncHandler(async (req, res) => {
       form,
       errors,
       roles: ROLES,
-      roleLabels: ROLE_LABELS,
-      genders: GENDERS
+        genders: GENDERS
     });
   }
 
@@ -243,7 +252,6 @@ exports.showEditUser = (req, res) => {
     form,
     errors: {},
     roles: ROLES,
-    roleLabels: ROLE_LABELS,
     genders: GENDERS
   });
 };
@@ -278,8 +286,7 @@ exports.updateUser = asyncHandler(async (req, res) => {
       form,
       errors,
       roles: ROLES,
-      roleLabels: ROLE_LABELS,
-      genders: GENDERS
+        genders: GENDERS
     });
   }
 

@@ -8,62 +8,72 @@
           <img src="/assets/images/logo.svg" alt="" width="38" height="38">
           <div>
             <h1>NABD Clinic</h1>
-            <p>Care, billing &amp; patient records</p>
+            <p><%= tt("Care, billing & patient records") %></p>
           </div>
         </div>
-        <p>12 Nile Corniche, Maadi, Cairo · +20 2 5555 0199<br>billing@nabd.clinic · www.nabd.clinic</p>
+        <p><%= tt("12 Nile Corniche, Maadi, Cairo · +20 2 5555 0199") %><br>billing@nabd.clinic · www.nabd.clinic</p>
       </div>
       <div class="receipt-meta">
-        <strong><%= highlightPayment ? 'Payment receipt' : 'Invoice summary' %></strong>
+        <strong><%= highlightPayment ? tt("Payment receipt") : tt("Invoice summary") %></strong>
         <span><%= invoice.invoice_number %></span>
-        <span>Issued <%= formatDate(invoice.issue_date) %></span>
-        <% if (highlightPayment) { %><span>Paid <%= formatDateTime(highlightPayment.payment_date) %></span><% } %>
+        <span><%= tt("Issued") %> <%= formatDate(invoice.issue_date) %></span>
+        <% if (highlightPayment) { %><span><%= tt("Paid") %> <%= formatDateTime(highlightPayment.payment_date) %></span><% } %>
       </div>
     </div>
 
     <div class="receipt-grid">
       <div>
-        <small>Billed to</small>
+        <small><%= tt("Billed to") %></small>
         <strong><%= invoice.patient_name %></strong>
         <div class="row-sub"><%= invoice.patient_phone || '—' %></div>
         <div class="row-sub"><%= invoice.patient_email || '' %></div>
       </div>
       <div>
-        <small>Visit</small>
+        <small><%= tt("Visit") %></small>
         <strong><%= formatDateLong(invoice.appointment_date) %> · <%= formatTime(invoice.appointment_time) %></strong>
         <div class="row-sub"><%= invoice.doctor_name || 'NABD Clinic' %><%= invoice.doctor_specialization ? ' · ' + invoice.doctor_specialization : '' %></div>
-        <div class="row-sub">Appointment #<%= invoice.appointment_id %></div>
+        <div class="row-sub"><%= tt("Appointment #") %><%= invoice.appointment_id %></div>
       </div>
       <div>
-        <small>Status</small>
-        <strong><span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span></strong>
-        <div class="row-sub">Balance <%= formatMoney(invoice.balance) %></div>
+        <small><%= tt("Status") %></small>
+        <strong><span class="badge <%= statusBadgeClass(invoice.status) %>"><%= statusLabel(invoice.status) %></span></strong>
+        <div class="row-sub"><%= tt("Balance") %> <%= formatMoney(invoice.balance) %></div>
       </div>
       <div>
-        <small>Insurance</small>
-        <strong><%= invoice.insurance_provider || 'Self-pay' %></strong>
-        <% if (invoice.insurance_provider) { %><div class="row-sub">Policy <%= invoice.insurance_policy %> · <%= invoice.insurance_coverage %>%</div><% } %>
+        <small><%= tt("Insurance") %></small>
+        <strong><%= invoice.insurance_provider || tt("Self-pay") %></strong>
+        <% if (invoice.insurance_provider) { %><div class="row-sub"><%= tt("Policy") %> <%= invoice.insurance_policy %> · <%= invoice.insurance_coverage %>%</div><% } %>
       </div>
     </div>
 
     <table class="receipt-table">
-      <thead><tr><th>Description</th><th>Details</th><th class="text-end">Amount</th></tr></thead>
+      <thead><tr><th><%= tt("Description") %></th><th><%= tt("Details") %></th><th class="text-end"><%= tt("Amount") %></th></tr></thead>
       <tbody>
-        <tr>
-          <td>Consultation</td>
-          <td><%= invoice.doctor_name || 'Clinic visit' %><%= invoice.doctor_specialization ? ' · ' + invoice.doctor_specialization : '' %></td>
-          <td class="text-end"><%= formatMoney(invoice.total_amount) %></td>
-        </tr>
+        <% if (items && items.length) { %>
+          <% items.forEach(item => { %>
+            <tr>
+              <td><%= item.description %></td>
+              <td><%= Number(item.quantity) %> × <%= formatMoney(item.unit_price) %><%= Number(item.tax_rate) > 0 ? ' · ' + Number(item.tax_rate) + tt("% tax") : '' %></td>
+              <td class="text-end"><%= formatMoney(Number(item.line_total) + Number(item.tax_amount)) %></td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td><%= tt("Consultation") %></td>
+            <td><%= invoice.doctor_name || tt("Clinic visit") %><%= invoice.doctor_specialization ? ' · ' + invoice.doctor_specialization : '' %></td>
+            <td class="text-end"><%= formatMoney(invoice.total_amount) %></td>
+          </tr>
+        <% } %>
         <% if (Number(invoice.discount_amount) > 0) { %>
-          <tr><td>Discount</td><td>Applied by billing</td><td class="text-end">− <%= formatMoney(invoice.discount_amount) %></td></tr>
+          <tr><td><%= tt("Discount") %></td><td><%= tt("Applied by billing") %></td><td class="text-end">− <%= formatMoney(invoice.discount_amount) %></td></tr>
         <% } %>
         <% if (Number(invoice.insurance_amount) > 0) { %>
-          <tr><td>Insurance coverage</td><td><%= invoice.insurance_provider %> · <%= invoice.insurance_coverage %>%</td><td class="text-end">− <%= formatMoney(invoice.insurance_amount) %></td></tr>
+          <tr><td><%= tt("Insurance coverage") %></td><td><%= invoice.insurance_provider %> · <%= invoice.insurance_coverage %>%</td><td class="text-end">− <%= formatMoney(invoice.insurance_amount) %></td></tr>
         <% } %>
         <% payments.forEach(payment => { %>
           <tr class="<%= highlightPayment && highlightPayment.payment_id === payment.payment_id ? 'receipt-highlight' : '' %>">
-            <td>Payment received</td>
-            <td><%= payment.method %> · <%= formatDateTime(payment.payment_date) %><%= payment.transaction_id ? ' · ' + payment.transaction_id : '' %></td>
+            <td><%= tt("Payment received") %></td>
+            <td><%= methodLabel(payment.method) %> · <%= formatDateTime(payment.payment_date) %><%= payment.transaction_id ? ' · ' + payment.transaction_id : '' %></td>
             <td class="text-end">− <%= formatMoney(payment.amount) %></td>
           </tr>
         <% }) %>
@@ -71,30 +81,30 @@
     </table>
 
     <div class="receipt-totals">
-      <div class="row"><span>Consultation</span><span><%= formatMoney(invoice.total_amount) %></span></div>
-      <div class="row"><span>Discount</span><span>− <%= formatMoney(invoice.discount_amount) %></span></div>
-      <div class="row"><span>Insurance</span><span>− <%= formatMoney(invoice.insurance_amount) %></span></div>
-      <div class="row"><span>Patient payable</span><span><%= formatMoney(invoice.payable_amount) %></span></div>
-      <div class="row"><span>Total paid</span><span><%= formatMoney(invoice.paid_amount) %></span></div>
-      <div class="row total"><span>Balance due</span><span><%= formatMoney(invoice.balance) %></span></div>
+      <div class="row"><span><%= tt("Subtotal") %></span><span><%= formatMoney(invoice.subtotal) %></span></div>
+      <div class="row"><span><%= tt("Tax (") %><%= Number(invoice.tax_rate || 0) %>%)</span><span><%= formatMoney(invoice.tax_amount) %></span></div>
+      <div class="row"><span><%= tt("Total") %></span><span><%= formatMoney(invoice.total_amount) %></span></div>
+      <div class="row"><span><%= tt("Discount") %></span><span>− <%= formatMoney(invoice.discount_amount) %></span></div>
+      <div class="row"><span><%= tt("Insurance") %></span><span>− <%= formatMoney(invoice.insurance_amount) %></span></div>
+      <div class="row"><span><%= tt("Patient payable") %></span><span><%= formatMoney(invoice.payable_amount) %></span></div>
+      <div class="row"><span><%= tt("Total paid") %></span><span><%= formatMoney(invoice.paid_amount) %></span></div>
+      <div class="row total"><span><%= tt("Balance due") %></span><span><%= formatMoney(invoice.balance) %></span></div>
     </div>
 
     <% if (invoice.notes) { %>
-      <div class="receipt-note"><strong>Notes:</strong> <%= invoice.notes %></div>
+      <div class="receipt-note" dir="auto"><strong><%= tt("Notes:") %></strong> <%= invoice.notes %></div>
     <% } %>
     <div class="receipt-note">
-      This is a system-generated document from the NABD Clinic Management System.
-      Payment records are kept for audit; please keep this receipt for your reference.
-      Printed on <%= formatDateTime(printedAt) %>.
+      <%= tt("This is a system-generated document from the NABD Clinic Management System. Payment records are kept for audit; please keep this receipt for your reference. Printed on") %> <%= formatDateTime(printedAt) %>.
     </div>
-    <div class="receipt-watermark">NABD Clinic · Phase 2 demo · Mock payment gateway</div>
+    <div class="receipt-watermark"><%= tt("NABD Clinic · Phase 2 demo · Mock payment gateway") %></div>
   </div>
 
   <div class="receipt-actions no-print">
-    <a href="<%= isPortal ? '/patient/invoices/' + invoice.invoice_id : '/billing/invoices/' + invoice.invoice_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> Back to invoice</a>
+    <a href="<%= isPortal ? '/patient/invoices/' + invoice.invoice_id : '/billing/invoices/' + invoice.invoice_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> <%= tt("Back to invoice") %></a>
     <div class="d-flex gap-2">
-      <a href="<%= isPortal ? '/patient/invoices' : '/billing/invoices' %>" class="btn btn-light">All invoices</a>
-      <button type="button" class="btn btn-primary" data-print><i class="bi bi-printer"></i> Print receipt</button>
+      <a href="<%= isPortal ? '/patient/invoices' : '/billing/invoices' %>" class="btn btn-light"><%= tt("All invoices") %></a>
+      <button type="button" class="btn btn-primary" data-print><i class="bi bi-printer"></i> <%= tt("Print receipt") %></button>
     </div>
   </div>
 </div>

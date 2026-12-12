@@ -8,60 +8,60 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow"><%= mode === 'create' ? 'New patient' : 'Patient profile' %></span>
-          <h2><%= mode === 'create' ? 'Register a patient' : 'Edit patient details' %></h2>
-          <p><%= mode === 'create' ? 'Create a clean, searchable record. Duplicate registrations are detected automatically.' : 'Keep the contact details and insurance coverage up to date.' %></p>
+          <span class="eyebrow"><%= mode === 'create' ? tt("New patient") : tt("Patient profile") %></span>
+          <h2><%= mode === 'create' ? tt("Register a patient") : tt("Edit patient details") %></h2>
+          <p><%= mode === 'create' ? tt("Create a clean, searchable record. Duplicate registrations are detected automatically.") : tt("Keep the contact details and insurance coverage up to date.") %></p>
         </div>
-        <a href="<%= mode === 'create' ? '/patients' : '/patients/' + patient.patient_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> Back</a>
+        <a href="<%= mode === 'create' ? '/patients' : '/patients/' + patient.patient_id %>" class="btn btn-light"><i class="bi bi-arrow-left"></i> <%= tt("Back") %></a>
       </div>
 
       <% const insurance = (insurances && insurances[0]) || {}; %>
 
-      <form action="<%= mode === 'create' ? '/patients' : '/patients/' + patient.patient_id %>" method="POST" class="app-form" data-loading data-loading-label="Saving…" novalidate>
+      <form action="<%= mode === 'create' ? '/patients' : '/patients/' + patient.patient_id %>" method="POST" class="app-form" data-loading data-loading-label="<%= tt("Saving…") %>" novalidate>
         <%- csrfField() %>
         <div class="row g-4">
           <div class="col-xl-8">
             <div class="card app-card mb-4">
               <div class="card-header app-card-header">
-                <div><h3>Personal details</h3><p>Required fields are marked with an asterisk.</p></div>
-                <span class="badge badge-soft-blue"><i class="bi bi-person-vcard"></i> Identity</span>
+                <div><h3><%= tt("Personal details") %></h3><p><%= tt("Required fields are marked with an asterisk.") %></p></div>
+                <span class="badge badge-soft-blue"><i class="bi bi-person-vcard"></i> <%= tt("Identity") %></span>
               </div>
               <div class="card-body">
                 <div class="row g-3">
                   <div class="col-md-7">
-                    <label class="form-label required" for="full_name">Full name</label>
+                    <label class="form-label required" for="full_name"><%= tt("Full name") %></label>
                     <input type="text" class="form-control <%= errors.full_name ? 'is-invalid' : '' %>" id="full_name" name="full_name" value="<%= form.full_name %>" maxlength="100" autocomplete="name" required>
-                    <% if (errors.full_name) { %><div class="invalid-feedback"><%= errors.full_name %></div><% } %>
+                    <% if (errors.full_name) { %><div class="invalid-feedback"><%= tt(errors.full_name) %></div><% } %>
                   </div>
                   <div class="col-md-5">
-                    <label class="form-label required" for="date_of_birth">Date of birth</label>
+                    <label class="form-label required" for="date_of_birth"><%= tt("Date of birth") %></label>
                     <input type="date" class="form-control <%= errors.date_of_birth ? 'is-invalid' : '' %>" id="date_of_birth" name="date_of_birth" value="<%= form.date_of_birth %>" max="<%= todayISO() %>" required>
-                    <% if (errors.date_of_birth) { %><div class="invalid-feedback"><%= errors.date_of_birth %></div><% } %>
+                    <% if (errors.date_of_birth) { %><div class="invalid-feedback"><%= tt(errors.date_of_birth) %></div><% } %>
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label required" for="gender">Gender</label>
+                    <label class="form-label required" for="gender"><%= tt("Gender") %></label>
                     <select class="form-select <%= errors.gender ? 'is-invalid' : '' %>" id="gender" name="gender" required>
-                      <option value="">Select…</option>
+                      <option value=""><%= tt("Select…") %></option>
                       <% genders.forEach(gender => { %>
-                        <option value="<%= gender %>" <%= form.gender === gender ? 'selected' : '' %>><%= gender %></option>
+                        <option value="<%= gender %>" <%= form.gender === gender ? 'selected' : '' %>><%= genderLabels[gender] || gender %></option>
                       <% }) %>
                     </select>
-                    <% if (errors.gender) { %><div class="invalid-feedback"><%= errors.gender %></div><% } %>
+                    <% if (errors.gender) { %><div class="invalid-feedback"><%= tt(errors.gender) %></div><% } %>
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label required" for="contact_number">Contact number</label>
+                    <label class="form-label required" for="contact_number"><%= tt("Contact number") %></label>
                     <input type="tel" class="form-control <%= errors.contact_number ? 'is-invalid' : '' %>" id="contact_number" name="contact_number" value="<%= form.contact_number %>" maxlength="20" autocomplete="tel" required>
-                    <% if (errors.contact_number) { %><div class="invalid-feedback"><%= errors.contact_number %></div><% } %>
+                    <% if (errors.contact_number) { %><div class="invalid-feedback"><%= tt(errors.contact_number) %></div><% } %>
                   </div>
                   <div class="col-md-4">
-                    <label class="form-label" for="email">Email address</label>
+                    <label class="form-label" for="email"><%= tt("Email address") %></label>
                     <input type="email" class="form-control <%= errors.email ? 'is-invalid' : '' %>" id="email" name="email" value="<%= form.email %>" maxlength="120" autocomplete="email">
-                    <% if (errors.email) { %><div class="invalid-feedback"><%= errors.email %></div><% } %>
+                    <% if (errors.email) { %><div class="invalid-feedback"><%= tt(errors.email) %></div><% } %>
                   </div>
                   <div class="col-12">
-                    <label class="form-label" for="address">Home address</label>
+                    <label class="form-label" for="address"><%= tt("Home address") %></label>
                     <textarea class="form-control <%= errors.address ? 'is-invalid' : '' %>" id="address" name="address" rows="2" maxlength="300"><%= form.address %></textarea>
-                    <% if (errors.address) { %><div class="invalid-feedback"><%= errors.address %></div><% } %>
+                    <% if (errors.address) { %><div class="invalid-feedback"><%= tt(errors.address) %></div><% } %>
                   </div>
                 </div>
               </div>
@@ -69,19 +69,19 @@
 
             <div class="card app-card mb-4">
               <div class="card-header app-card-header">
-                <div><h3>Emergency contact</h3><p>Who should we call if needed?</p></div>
-                <span class="badge badge-soft-slate"><i class="bi bi-telephone"></i> Optional</span>
+                <div><h3><%= tt("Emergency contact") %></h3><p><%= tt("Who should we call if needed?") %></p></div>
+                <span class="badge badge-soft-slate"><i class="bi bi-telephone"></i> <%= tt("Optional") %></span>
               </div>
               <div class="card-body">
                 <div class="row g-3">
                   <div class="col-md-6">
-                    <label class="form-label" for="emergency_contact_name">Contact name</label>
+                    <label class="form-label" for="emergency_contact_name"><%= tt("Contact name") %></label>
                     <input type="text" class="form-control" id="emergency_contact_name" name="emergency_contact_name" value="<%= form.emergency_contact_name %>" maxlength="100">
                   </div>
                   <div class="col-md-6">
-                    <label class="form-label" for="emergency_contact_phone">Contact number</label>
+                    <label class="form-label" for="emergency_contact_phone"><%= tt("Contact number") %></label>
                     <input type="tel" class="form-control <%= errors.emergency_contact_phone ? 'is-invalid' : '' %>" id="emergency_contact_phone" name="emergency_contact_phone" value="<%= form.emergency_contact_phone %>" maxlength="20">
-                    <% if (errors.emergency_contact_phone) { %><div class="invalid-feedback"><%= errors.emergency_contact_phone %></div><% } %>
+                    <% if (errors.emergency_contact_phone) { %><div class="invalid-feedback"><%= tt(errors.emergency_contact_phone) %></div><% } %>
                   </div>
                 </div>
               </div>
@@ -90,41 +90,41 @@
             <% if (mode === 'create') { %>
               <div class="card app-card">
                 <div class="card-header app-card-header">
-                  <div><h3>Insurance coverage</h3><p>Optional — add a policy now or later.</p></div>
-                  <span class="badge badge-soft-purple"><i class="bi bi-shield-plus"></i> Optional</span>
+                  <div><h3><%= tt("Insurance coverage") %></h3><p><%= tt("Optional — add a policy now or later.") %></p></div>
+                  <span class="badge badge-soft-purple"><i class="bi bi-shield-plus"></i> <%= tt("Optional") %></span>
                 </div>
                 <div class="card-body">
                   <div class="row g-3">
                     <div class="col-md-6">
-                      <label class="form-label" for="provider_name">Provider</label>
-                      <input type="text" class="form-control <%= errors.provider_name ? 'is-invalid' : '' %>" id="provider_name" name="provider_name" value="<%= insurance.provider_name || '' %>" maxlength="100" placeholder="e.g. Misr Insurance">
-                      <% if (errors.provider_name) { %><div class="invalid-feedback"><%= errors.provider_name %></div><% } %>
+                      <label class="form-label" for="provider_name"><%= tt("Provider") %></label>
+                      <input type="text" class="form-control <%= errors.provider_name ? 'is-invalid' : '' %>" id="provider_name" name="provider_name" value="<%= insurance.provider_name || '' %>" maxlength="100" placeholder="<%= tt("e.g. Misr Insurance") %>">
+                      <% if (errors.provider_name) { %><div class="invalid-feedback"><%= tt(errors.provider_name) %></div><% } %>
                     </div>
                     <div class="col-md-6">
-                      <label class="form-label" for="policy_number">Policy number</label>
+                      <label class="form-label" for="policy_number"><%= tt("Policy number") %></label>
                       <input type="text" class="form-control <%= errors.policy_number ? 'is-invalid' : '' %>" id="policy_number" name="policy_number" value="<%= insurance.policy_number || '' %>" maxlength="60">
-                      <% if (errors.policy_number) { %><div class="invalid-feedback"><%= errors.policy_number %></div><% } %>
+                      <% if (errors.policy_number) { %><div class="invalid-feedback"><%= tt(errors.policy_number) %></div><% } %>
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="member_id">Member ID</label>
+                      <label class="form-label" for="member_id"><%= tt("Member ID") %></label>
                       <input type="text" class="form-control" id="member_id" name="member_id" value="<%= insurance.member_id || '' %>" maxlength="60">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="coverage_type">Coverage type</label>
-                      <input type="text" class="form-control" id="coverage_type" name="coverage_type" value="<%= insurance.coverage_type || '' %>" maxlength="60" placeholder="e.g. Comprehensive">
+                      <label class="form-label" for="coverage_type"><%= tt("Coverage type") %></label>
+                      <input type="text" class="form-control" id="coverage_type" name="coverage_type" value="<%= insurance.coverage_type || '' %>" maxlength="60" placeholder="<%= tt("e.g. Comprehensive") %>">
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="coverage_percentage">Coverage %</label>
+                      <label class="form-label" for="coverage_percentage"><%= tt("Coverage %") %></label>
                       <input type="number" class="form-control <%= errors.coverage_percentage ? 'is-invalid' : '' %>" id="coverage_percentage" name="coverage_percentage" value="<%= insurance.coverage_percentage != null ? insurance.coverage_percentage : '' %>" min="0" max="100" step="1">
-                      <% if (errors.coverage_percentage) { %><div class="invalid-feedback"><%= errors.coverage_percentage %></div><% } %>
+                      <% if (errors.coverage_percentage) { %><div class="invalid-feedback"><%= tt(errors.coverage_percentage) %></div><% } %>
                     </div>
                     <div class="col-md-4">
-                      <label class="form-label" for="expiry_date">Expiry date</label>
+                      <label class="form-label" for="expiry_date"><%= tt("Expiry date") %></label>
                       <input type="date" class="form-control <%= errors.expiry_date ? 'is-invalid' : '' %>" id="expiry_date" name="expiry_date" value="<%= insurance.expiry_date || '' %>">
-                      <% if (errors.expiry_date) { %><div class="invalid-feedback"><%= errors.expiry_date %></div><% } %>
+                      <% if (errors.expiry_date) { %><div class="invalid-feedback"><%= tt(errors.expiry_date) %></div><% } %>
                     </div>
                   </div>
-                  <div class="form-text mt-2">Leave all insurance fields blank if the patient has no policy yet.</div>
+                  <div class="form-text mt-2"><%= tt("Leave all insurance fields blank if the patient has no policy yet.") %></div>
                 </div>
               </div>
             <% } %>
@@ -132,19 +132,19 @@
 
           <div class="col-xl-4">
             <div class="card app-card sticky-col">
-              <div class="card-header app-card-header"><div><h3>Record status</h3><p>Archive instead of deleting.</p></div></div>
+              <div class="card-header app-card-header"><div><h3><%= tt("Record status") %></h3><p><%= tt("Archive instead of deleting.") %></p></div></div>
               <div class="card-body">
                 <% if (mode === 'edit') { %>
                   <div class="form-check form-switch mb-3">
                     <input class="form-check-input" type="checkbox" role="switch" id="is_active" name="is_active" value="1" <%= form.is_active ? 'checked' : '' %>>
-                    <label class="form-check-label" for="is_active">Active patient record</label>
+                    <label class="form-check-label" for="is_active"><%= tt("Active patient record") %></label>
                   </div>
-                  <p class="text-muted small">Archiving hides the patient from the active directory but keeps every appointment, record and invoice intact.</p>
+                  <p class="text-muted small"><%= tt("Archiving hides the patient from the active directory but keeps every appointment, record and invoice intact.") %></p>
                 <% } else { %>
                   <input type="hidden" name="is_active" value="1">
                   <div class="soft-panel">
-                    <div class="soft-panel-head"><i class="bi bi-shield-check"></i><strong>Active on registration</strong></div>
-                    <p class="mb-0 small">The patient can be archived later from their profile without losing any history.</p>
+                    <div class="soft-panel-head"><i class="bi bi-shield-check"></i><strong><%= tt("Active on registration") %></strong></div>
+                    <p class="mb-0 small"><%= tt("The patient can be archived later from their profile without losing any history.") %></p>
                   </div>
                 <% } %>
 
@@ -152,14 +152,14 @@
                 <div class="security-note">
                   <i class="bi bi-lock"></i>
                   <div>
-                    <strong>Protected health information</strong>
-                    <p>Only authorised staff can view or edit this profile. All changes are written to the activity log.</p>
+                    <strong><%= tt("Protected health information") %></strong>
+                    <p><%= tt("Only authorised staff can view or edit this profile. All changes are written to the activity log.") %></p>
                   </div>
                 </div>
 
                 <div class="form-actions mt-4">
-                  <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> <%= mode === 'create' ? 'Register patient' : 'Save changes' %></button>
-                  <a href="<%= mode === 'create' ? '/patients' : '/patients/' + patient.patient_id %>" class="btn btn-light w-100">Cancel</a>
+                  <button type="submit" class="btn btn-primary w-100"><i class="bi bi-check2-circle"></i> <%= mode === 'create' ? tt("Register patient") : tt("Save changes") %></button>
+                  <a href="<%= mode === 'create' ? '/patients' : '/patients/' + patient.patient_id %>" class="btn btn-light w-100"><%= tt("Cancel") %></a>
                 </div>
               </div>
             </div>
@@ -170,15 +170,15 @@
       <% if (mode === 'edit') { %>
         <div class="card app-card mt-4" id="insurance">
           <div class="card-header app-card-header">
-            <div><h3>Insurance policies</h3><p>Active coverage is used when generating invoices.</p></div>
-            <span class="badge badge-soft-purple"><%= insurances.length %> polic<%= insurances.length === 1 ? 'y' : 'ies' %></span>
+            <div><h3><%= tt("Insurance policies") %></h3><p><%= tt("Active coverage is used when generating invoices.") %></p></div>
+            <span class="badge badge-soft-purple"><%= insurances.length %> <%= plural(insurances.length, t('common.policy'), t('common.policies')) %></span>
           </div>
           <div class="card-body">
             <% if (!insurances.length) { %>
               <div class="empty-state py-4">
                 <div class="empty-icon" style="width:52px;height:52px;font-size:1.15rem;"><i class="bi bi-shield-plus"></i></div>
-                <h3>No insurance on file</h3>
-                <p class="mb-0">Add a policy below if the patient is covered.</p>
+                <h3><%= tt("No insurance on file") %></h3>
+                <p class="mb-0"><%= tt("Add a policy below if the patient is covered.") %></p>
               </div>
             <% } else { %>
               <div class="d-flex flex-column gap-3 mb-4">
@@ -188,17 +188,17 @@
                       <div>
                         <div class="soft-panel-head mb-1"><i class="bi bi-shield-check"></i><strong><%= policy.provider_name %></strong></div>
                         <div class="row-sub">
-                          Policy <%= policy.policy_number %>
-                          <% if (policy.member_id) { %> · Member <%= policy.member_id %><% } %>
-                          · <%= policy.coverage_percentage %>% coverage
-                          <% if (policy.expiry_date) { %> · expires <%= formatDate(policy.expiry_date) %><% } %>
+                          <%= tt("Policy") %> <%= policy.policy_number %>
+                          <% if (policy.member_id) { %> <%= tt("· Member") %> <%= policy.member_id %><% } %>
+                          · <%= policy.coverage_percentage %><%= tt("% coverage") %>
+                          <% if (policy.expiry_date) { %> <%= tt("· expires") %> <%= formatDate(policy.expiry_date) %><% } %>
                         </div>
                       </div>
                       <div class="d-flex align-items-center gap-2">
-                        <span class="badge <%= policy.is_active ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= policy.is_active ? 'Active' : 'Inactive' %></span>
-                        <button class="btn btn-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#policy-<%= policy.insurance_id %>" aria-expanded="false"><i class="bi bi-pencil"></i> Edit</button>
+                        <span class="badge <%= policy.is_active ? 'badge-soft-green' : 'badge-soft-slate' %>"><%= policy.is_active ? tt("Active") : tt("Inactive") %></span>
+                        <button class="btn btn-light btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#policy-<%= policy.insurance_id %>" aria-expanded="false"><i class="bi bi-pencil"></i> <%= tt("Edit") %></button>
                         <% if (policy.is_active) { %>
-                          <form action="/patients/<%= patient.patient_id %>/insurance/<%= policy.insurance_id %>/deactivate" method="POST" class="m-0" data-confirm="This deactivates the policy for future invoices. Past invoices keep their original coverage." data-confirm-title="Deactivate this policy?" data-confirm-danger="1" data-confirm-accept="Yes, deactivate">
+                          <form action="/patients/<%= patient.patient_id %>/insurance/<%= policy.insurance_id %>/deactivate" method="POST" class="m-0" data-confirm="<%= tt("This deactivates the policy for future invoices. Past invoices keep their original coverage.") %>" data-confirm-title="<%= tt("Deactivate this policy?") %>" data-confirm-danger="1" data-confirm-accept="<%= tt("Yes, deactivate") %>">
                             <%- csrfField() %>
                             <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-slash-circle"></i></button>
                           </form>
@@ -209,31 +209,31 @@
                       <form action="/patients/<%= patient.patient_id %>/insurance/<%= policy.insurance_id %>" method="POST" class="row g-3">
                         <%- csrfField() %>
                         <div class="col-md-6">
-                          <label class="form-label required">Provider</label>
+                          <label class="form-label required"><%= tt("Provider") %></label>
                           <input type="text" class="form-control" name="provider_name" value="<%= policy.provider_name %>" maxlength="100" required>
                         </div>
                         <div class="col-md-6">
-                          <label class="form-label required">Policy number</label>
+                          <label class="form-label required"><%= tt("Policy number") %></label>
                           <input type="text" class="form-control" name="policy_number" value="<%= policy.policy_number %>" maxlength="60" required>
                         </div>
                         <div class="col-md-4">
-                          <label class="form-label">Member ID</label>
+                          <label class="form-label"><%= tt("Member ID") %></label>
                           <input type="text" class="form-control" name="member_id" value="<%= policy.member_id || '' %>" maxlength="60">
                         </div>
                         <div class="col-md-4">
-                          <label class="form-label">Coverage type</label>
+                          <label class="form-label"><%= tt("Coverage type") %></label>
                           <input type="text" class="form-control" name="coverage_type" value="<%= policy.coverage_type || '' %>" maxlength="60">
                         </div>
                         <div class="col-md-4">
-                          <label class="form-label required">Coverage %</label>
+                          <label class="form-label required"><%= tt("Coverage %") %></label>
                           <input type="number" class="form-control" name="coverage_percentage" value="<%= policy.coverage_percentage %>" min="0" max="100" step="1" required>
                         </div>
                         <div class="col-md-4">
-                          <label class="form-label">Expiry date</label>
+                          <label class="form-label"><%= tt("Expiry date") %></label>
                           <input type="date" class="form-control" name="expiry_date" value="<%= policy.expiry_date || '' %>">
                         </div>
                         <div class="col-12">
-                          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2"></i> Save policy</button>
+                          <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check2"></i> <%= tt("Save policy") %></button>
                         </div>
                       </form>
                     </div>
@@ -242,35 +242,35 @@
               </div>
             <% } %>
 
-            <div class="form-section-title"><i class="bi bi-plus-circle"></i> Add a policy</div>
+            <div class="form-section-title"><i class="bi bi-plus-circle"></i> <%= tt("Add a policy") %></div>
             <form action="/patients/<%= patient.patient_id %>/insurance" method="POST" class="row g-3">
               <%- csrfField() %>
               <div class="col-md-4">
-                <label class="form-label required" for="new_provider_name">Provider</label>
+                <label class="form-label required" for="new_provider_name"><%= tt("Provider") %></label>
                 <input type="text" class="form-control" id="new_provider_name" name="provider_name" maxlength="100" required>
               </div>
               <div class="col-md-4">
-                <label class="form-label required" for="new_policy_number">Policy number</label>
+                <label class="form-label required" for="new_policy_number"><%= tt("Policy number") %></label>
                 <input type="text" class="form-control" id="new_policy_number" name="policy_number" maxlength="60" required>
               </div>
               <div class="col-md-4">
-                <label class="form-label" for="new_member_id">Member ID</label>
+                <label class="form-label" for="new_member_id"><%= tt("Member ID") %></label>
                 <input type="text" class="form-control" id="new_member_id" name="member_id" maxlength="60">
               </div>
               <div class="col-md-4">
-                <label class="form-label" for="new_coverage_type">Coverage type</label>
+                <label class="form-label" for="new_coverage_type"><%= tt("Coverage type") %></label>
                 <input type="text" class="form-control" id="new_coverage_type" name="coverage_type" maxlength="60">
               </div>
               <div class="col-md-4">
-                <label class="form-label required" for="new_coverage_percentage">Coverage %</label>
+                <label class="form-label required" for="new_coverage_percentage"><%= tt("Coverage %") %></label>
                 <input type="number" class="form-control" id="new_coverage_percentage" name="coverage_percentage" min="0" max="100" step="1" required>
               </div>
               <div class="col-md-4">
-                <label class="form-label" for="new_expiry_date">Expiry date</label>
+                <label class="form-label" for="new_expiry_date"><%= tt("Expiry date") %></label>
                 <input type="date" class="form-control" id="new_expiry_date" name="expiry_date">
               </div>
               <div class="col-12">
-                <button type="submit" class="btn btn-primary"><i class="bi bi-shield-plus"></i> Add policy</button>
+                <button type="submit" class="btn btn-primary"><i class="bi bi-shield-plus"></i> <%= tt("Add policy") %></button>
               </div>
             </form>
           </div>

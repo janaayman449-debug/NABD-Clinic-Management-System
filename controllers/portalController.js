@@ -6,6 +6,7 @@ const Appointment = require('../models/Appointment');
 const MedicalRecord = require('../models/MedicalRecord');
 const Prescription = require('../models/Prescription');
 const Invoice = require('../models/Invoice');
+const InvoiceItem = require('../models/InvoiceItem');
 const Payment = require('../models/Payment');
 const Insurance = require('../models/Insurance');
 const Notification = require('../models/Notification');
@@ -183,7 +184,9 @@ exports.book = asyncHandler(async (req, res) => {
       entityId: appointment.appointment_id,
       description: `Patient self-booked with ${appointment.doctor_name}`, ip: req.ip
     });
-    req.flash('success', `Your appointment is confirmed for ${formatDateLong(appointment.appointment_date)} at ${formatTime(appointment.appointment_time)}. A mock confirmation was generated.`);
+    const formatDateLocal = res.locals.formatDateLong || formatDateLong;
+    const formatTimeLocal = res.locals.formatTime || formatTime;
+    req.flash('success', `Your appointment is confirmed for ${formatDateLocal(appointment.appointment_date)} at ${formatTimeLocal(appointment.appointment_time)}. A mock confirmation was generated.`);
     return res.redirect('/patient/appointments');
   } catch (error) {
     if (error instanceof AppointmentError) {
@@ -250,7 +253,9 @@ exports.reschedule = asyncHandler(async (req, res) => {
       userId: req.user.user_id, action: 'APPOINTMENT_RESCHEDULED', entityType: 'Appointment',
       entityId: updated.appointment_id, description: 'Patient rescheduled an appointment', ip: req.ip
     });
-    req.flash('success', `Your appointment was moved to ${formatDateLong(updated.appointment_date)} at ${formatTime(updated.appointment_time)}.`);
+    const formatDateLocal = res.locals.formatDateLong || formatDateLong;
+    const formatTimeLocal = res.locals.formatTime || formatTime;
+    req.flash('success', `Your appointment was moved to ${formatDateLocal(updated.appointment_date)} at ${formatTimeLocal(updated.appointment_time)}.`);
     return res.redirect('/patient/appointments');
   } catch (error) {
     if (error instanceof AppointmentError) {
@@ -344,6 +349,7 @@ exports.showInvoice = (req, res) => {
     activeNav: 'billing',
     patient,
     invoice,
+    items: InvoiceItem.findByInvoice(invoice.invoice_id),
     payments: Payment.findByInvoice(invoice.invoice_id)
   });
 };
@@ -363,6 +369,7 @@ exports.receipt = (req, res) => {
     activeNav: 'billing',
     portal: true,
     invoice,
+    items: InvoiceItem.findByInvoice(invoice.invoice_id),
     payments,
     highlightPayment: paymentId ? payments.find(payment => payment.payment_id === paymentId) || null : null,
     printedAt: new Date()

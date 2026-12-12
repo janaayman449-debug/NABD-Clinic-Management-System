@@ -55,6 +55,32 @@ for (const file of viewFiles) {
   }
 }
 
+// Error pages are the last line of defence. Render them with only the locals
+// that the central error handler supplies, so a broken shared local cannot turn
+// a 404/500 into another exception.
+for (const name of ['403', '404', '500']) {
+  const file = path.join(projectRoot, 'views', 'errors', `${name}.ejs`);
+  try {
+    ejs.render(fs.readFileSync(file, 'utf8'), {
+      pageTitle: 'Error',
+      role: 'patient',
+      tt: (value) => value,
+      t: (key) => key,
+      pageTitleText: (value) => value,
+      plural: (count, singular, pluralValue) => (Number(count) === 1 ? singular : pluralValue),
+      htmlLocale: 'en-GB',
+      dateLocale: 'en-GB',
+      isRtl: false,
+      dir: 'ltr',
+      otherLang: 'ar',
+      roleLabels: {},
+      clientI18n: { lang: 'en', dir: 'ltr' }
+    }, { filename: file });
+  } catch (error) {
+    failures.push({ file: relative(file), message: `render smoke failed: ${error.message}` });
+  }
+}
+
 console.log(`JavaScript files checked: ${jsFiles.length}`);
 console.log(`EJS templates compiled: ${viewFiles.length}`);
 if (failures.length) {

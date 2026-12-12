@@ -8,40 +8,40 @@
 
       <div class="section-heading">
         <div>
-          <span class="eyebrow">Revenue &amp; payments</span>
-          <h2>Billing overview</h2>
-          <p>Live totals from issued invoices and completed payments. All amounts in EGP.</p>
+          <span class="eyebrow"><%= tt("Revenue & payments") %></span>
+          <h2><%= tt("Billing overview") %></h2>
+          <p><%= tt("Live totals from issued invoices and completed payments. All amounts in EGP.") %></p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-          <a href="/billing/invoices/generate" class="btn btn-primary"><i class="bi bi-receipt"></i> Generate invoice</a>
-          <a href="/billing/payments" class="btn btn-light"><i class="bi bi-credit-card"></i> Payments</a>
+          <a href="/billing/invoices/generate" class="btn btn-primary"><i class="bi bi-receipt"></i> <%= tt("Generate invoice") %></a>
+          <a href="/billing/payments" class="btn btn-light"><i class="bi bi-credit-card"></i> <%= tt("Payments") %></a>
         </div>
       </div>
 
       <div class="stat-grid">
         <div class="stat-card">
-          <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-wallet2"></i></div><span class="badge badge-soft-green">All time</span></div>
-          <div class="stat-label">Total collected</div>
+          <div class="stat-card-top"><div class="stat-icon"><i class="bi bi-wallet2"></i></div><span class="badge badge-soft-green"><%= tt("All time") %></span></div>
+          <div class="stat-label"><%= tt("Total collected") %></div>
           <div class="stat-value"><%= formatMoney(stats.revenue) %></div>
-          <span class="stat-trend"><%= stats.payments %> payment<%= stats.payments === 1 ? '' : 's' %> recorded</span>
+          <span class="stat-trend"><%= stats.payments %> <%= plural(stats.payments, t('common.payment'), t('common.payments')) %> recorded</span>
         </div>
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon icon-blue"><i class="bi bi-calendar-day"></i></div></div>
-          <div class="stat-label">Today’s revenue</div>
+          <div class="stat-label"><%= tt("Today’s revenue") %></div>
           <div class="stat-value"><%= formatMoney(stats.todayRevenue) %></div>
-          <span class="stat-trend"><%= formatMoney(stats.monthRevenue) %> this month</span>
+          <span class="stat-trend"><%= formatMoney(stats.monthRevenue) %> <%= tt("this month") %></span>
         </div>
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon icon-amber"><i class="bi bi-exclamation-circle"></i></div></div>
-          <div class="stat-label">Outstanding</div>
+          <div class="stat-label"><%= tt("Outstanding") %></div>
           <div class="stat-value"><%= formatMoney(stats.outstanding) %></div>
-          <span class="stat-trend"><%= stats.pending %> pending · <%= stats.partial %> partially paid</span>
+          <span class="stat-trend"><%= stats.pending %> <%= tt("pending ·") %> <%= stats.partial %> <%= tt("partially paid") %></span>
         </div>
         <div class="stat-card">
           <div class="stat-card-top"><div class="stat-icon icon-purple"><i class="bi bi-receipt-cutoff"></i></div></div>
-          <div class="stat-label">Invoices issued</div>
+          <div class="stat-label"><%= tt("Invoices issued") %></div>
           <div class="stat-value"><%= stats.invoices %></div>
-          <span class="stat-trend"><%= stats.monthInvoices %> this month · <%= stats.paid %> fully paid</span>
+          <span class="stat-trend"><%= stats.monthInvoices %> <%= tt("this month ·") %> <%= stats.paid %> <%= tt("fully paid") %></span>
         </div>
       </div>
 
@@ -49,54 +49,54 @@
         <div class="dash-col">
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Revenue trend</h3><p>Collected payments over the last six months.</p></div>
-              <span class="badge badge-soft-green"><%= formatMoney(stats.monthRevenue) %> this month</span>
+              <div><h3><%= tt("Revenue trend") %></h3><p><%= tt("Collected payments over the last six months.") %></p></div>
+              <span class="badge badge-soft-green"><%= formatMoney(stats.monthRevenue) %> <%= tt("this month") %></span>
             </div>
             <div class="card-body">
               <% const maxRevenue = Math.max(...revenueMonths.map(month => Number(month.total)), 1); %>
               <div class="chart-bars">
                 <% revenueMonths.forEach(month => { %>
-                  <div class="chart-bar-col" title="<%= month.month %>: <%= formatMoney(month.total) %>">
-                    <span class="chart-bar-value"><%= formatMoney(month.total).replace('EGP ', '') %></span>
+                  <div class="chart-bar-col" title="<%= fullMonthLabel(month.month) %>: <%= formatMoney(month.total) %>">
+                    <span class="chart-bar-value"><%= formatNumberLocale(month.total) %></span>
                     <div class="chart-bar-track">
                       <div class="chart-bar-fill" style="height: <%= Math.max(Math.round((Number(month.total) / maxRevenue) * 100), month.total ? 8 : 2) %>%"></div>
                     </div>
-                    <span class="chart-bar-label"><%= new Date(month.month + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short' }) %></span>
+                    <span class="chart-bar-label"><%= new Date(month.month + '-01T00:00:00').toLocaleDateString(dateLocale || 'en-GB', { month: 'short' }) %></span>
                   </div>
                 <% }) %>
               </div>
               <div class="chart-legend">
-                <span><i class="bi bi-circle-fill text-brand" style="font-size:.5rem;"></i> Completed payments only</span>
-                <span><i class="bi bi-receipt"></i> <%= stats.billed ? formatMoney(stats.billed) : 'EGP 0.00' %> billed in total</span>
+                <span><i class="bi bi-circle-fill text-brand" style="font-size:.5rem;"></i> <%= tt("Completed payments only") %></span>
+                <span><i class="bi bi-receipt"></i> <%= formatMoney(stats.billed || 0) %> <%= tt("billed in total") %></span>
               </div>
             </div>
           </div>
 
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Recent invoices</h3><p>Latest invoices issued by the clinic.</p></div>
-              <a href="/billing/invoices" class="text-link">All invoices <i class="bi bi-arrow-right"></i></a>
+              <div><h3><%= tt("Recent invoices") %></h3><p><%= tt("Latest invoices issued by the clinic.") %></p></div>
+              <a href="/billing/invoices" class="text-link"><%= tt("All invoices") %> <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="card-body">
               <% if (!recentInvoices.length) { %>
                 <div class="empty-state py-4">
                   <div class="empty-icon" style="width:54px;height:54px;font-size:1.15rem;"><i class="bi bi-receipt"></i></div>
-                  <h3>No invoices yet</h3>
-                  <p class="mb-0">Complete a visit, then generate its invoice.</p>
+                  <h3><%= tt("No invoices yet") %></h3>
+                  <p class="mb-0"><%= tt("Complete a visit, then generate its invoice.") %></p>
                 </div>
               <% } else { %>
                 <div class="table-wrap">
                   <table class="app-table">
-                    <thead><tr><th>Invoice</th><th>Patient</th><th>Issued</th><th>Payable</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+                    <thead><tr><th><%= tt("Invoice") %></th><th><%= tt("Patient") %></th><th><%= tt("Issued") %></th><th><%= tt("Payable") %></th><th><%= tt("Status") %></th><th class="text-end"><%= tt("Actions") %></th></tr></thead>
                     <tbody>
                       <% recentInvoices.forEach(invoice => { %>
                         <tr>
                           <td class="row-title"><%= invoice.invoice_number %><div class="row-sub">#<%= invoice.invoice_id %></div></td>
                           <td><a href="/patients/<%= invoice.patient_id %>" class="row-title d-block"><%= invoice.patient_name %></a></td>
                           <td><%= formatDate(invoice.issue_date) %></td>
-                          <td><%= formatMoney(invoice.payable_amount) %><div class="row-sub"><%= formatMoney(invoice.balance) %> balance</div></td>
-                          <td><span class="badge <%= statusBadgeClass(invoice.status) %>"><%= invoice.status %></span></td>
-                          <td class="text-end"><a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm">Open</a></td>
+                          <td><%= formatMoney(invoice.payable_amount) %><div class="row-sub"><%= formatMoney(invoice.balance) %> <%= tt("balance") %></div></td>
+                          <td><span class="badge <%= statusBadgeClass(invoice.status) %>"><%= statusLabel(invoice.status) %></span></td>
+                          <td class="text-end"><a href="/billing/invoices/<%= invoice.invoice_id %>" class="btn btn-light btn-sm"><%= tt("Open") %></a></td>
                         </tr>
                       <% }) %>
                     </tbody>
@@ -108,12 +108,12 @@
 
           <div class="card app-card">
             <div class="card-header app-card-header">
-              <div><h3>Recent payments</h3><p>Latest money received.</p></div>
-              <a href="/billing/payments" class="text-link">All payments <i class="bi bi-arrow-right"></i></a>
+              <div><h3><%= tt("Recent payments") %></h3><p><%= tt("Latest money received.") %></p></div>
+              <a href="/billing/payments" class="text-link"><%= tt("All payments") %> <i class="bi bi-arrow-right"></i></a>
             </div>
             <div class="card-body">
               <% if (!recentPayments.length) { %>
-                <p class="text-muted small mb-0">No payments have been recorded yet.</p>
+                <p class="text-muted small mb-0"><%= tt("No payments have been recorded yet.") %></p>
               <% } else { %>
                 <div class="list-stack">
                   <% recentPayments.forEach(payment => { %>
@@ -122,10 +122,10 @@
                         <i class="bi bi-<%= payment.method === 'Cash' ? 'cash-stack' : (payment.method === 'Card' ? 'credit-card' : 'shield-check') %>"></i>
                       </span>
                       <div class="list-row-body">
-                        <strong><%= formatMoney(payment.amount) %> · <%= payment.method %></strong>
+                        <strong><%= formatMoney(payment.amount) %> · <%= methodLabel(payment.method) %></strong>
                         <small><%= payment.invoice_number %> · <%= payment.patient_name %> · <%= formatDateTime(payment.payment_date) %></small>
                       </div>
-                      <span class="badge <%= statusBadgeClass(payment.status) %>"><%= payment.status %></span>
+                      <span class="badge <%= statusBadgeClass(payment.status) %>"><%= statusLabel(payment.status) %></span>
                     </div>
                   <% }) %>
                 </div>
@@ -137,44 +137,44 @@
         <div class="dash-col">
           <div class="card app-card border-warn">
             <div class="card-header app-card-header">
-              <div><h3>Awaiting invoices</h3><p>Completed visits not billed yet.</p></div>
+              <div><h3><%= tt("Awaiting invoices") %></h3><p><%= tt("Completed visits not billed yet.") %></p></div>
               <span class="badge badge-soft-amber"><%= stats.unbilled %></span>
             </div>
             <div class="card-body">
               <% if (!unbilledAppointments.length) { %>
-                <div class="alert-strip strip-success mb-0"><i class="bi bi-check2-circle"></i><span>Every completed visit has an invoice.</span></div>
+                <div class="alert-strip strip-success mb-0"><i class="bi bi-check2-circle"></i><span><%= tt("Every completed visit has an invoice.") %></span></div>
               <% } else { %>
                 <div class="list-stack">
                   <% unbilledAppointments.forEach(appointment => { %>
                     <div class="list-row">
                       <div class="appointment-date-box">
                         <span class="day"><%= String(new Date(appointment.appointment_date + 'T00:00:00').getDate()).padStart(2, '0') %></span>
-                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString('en-GB', { month: 'short' }) %></span>
+                        <span class="month"><%= new Date(appointment.appointment_date + 'T00:00:00').toLocaleDateString(dateLocale || 'en-GB', { month: 'short' }) %></span>
                       </div>
                       <div class="list-row-body">
                         <strong><%= appointment.patient_name %></strong>
                         <small><%= appointment.doctor_name %> · <%= formatMoney(appointment.consultation_fee || 0) %></small>
                       </div>
-                      <a href="/billing/invoices/generate?appointmentId=<%= appointment.appointment_id %>" class="btn btn-primary btn-sm"><i class="bi bi-receipt"></i> Bill</a>
+                      <a href="/billing/invoices/generate?appointmentId=<%= appointment.appointment_id %>" class="btn btn-primary btn-sm"><i class="bi bi-receipt"></i> <%= tt("Bill") %></a>
                     </div>
                   <% }) %>
                 </div>
                 <% if (stats.unbilled > unbilledAppointments.length) { %>
-                  <a href="/billing/invoices/generate" class="btn btn-light btn-sm w-100 mt-3">View all <%= stats.unbilled %> unbilled visits</a>
+                  <a href="/billing/invoices/generate" class="btn btn-light btn-sm w-100 mt-3"><%= tt("View all") %> <%= stats.unbilled %> <%= tt("unbilled visits") %></a>
                 <% } %>
               <% } %>
             </div>
           </div>
 
           <div class="card app-card">
-            <div class="card-header app-card-header"><div><h3>Payment methods</h3><p>Completed payment count by method.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Payment methods") %></h3><p><%= tt("Completed payment count by method.") %></p></div></div>
             <div class="card-body">
               <% const methodTotal = Object.values(methodCounts).reduce((sum, count) => sum + Number(count), 0) || 1; %>
               <% Object.entries(methodCounts).forEach(([method, count]) => { %>
                 <% const pct = Math.round((Number(count) / methodTotal) * 100); %>
                 <div class="mb-3">
                   <div class="d-flex justify-content-between align-items-center mb-1">
-                    <span class="small fw-semibold"><%= method %></span>
+                    <span class="small fw-semibold"><%= methodLabel(method) %></span>
                     <span class="row-sub"><%= count %> · <%= pct %>%</span>
                   </div>
                   <div class="progress-track"><div class="progress-fill <%= method === 'Insurance' ? 'fill-amber' : '' %>" style="width:<%= pct %>%"></div></div>
@@ -184,20 +184,20 @@
           </div>
 
           <div class="card app-card">
-            <div class="card-header app-card-header"><div><h3>Invoice statuses</h3><p>Across every issued invoice.</p></div></div>
+            <div class="card-header app-card-header"><div><h3><%= tt("Invoice statuses") %></h3><p><%= tt("Across every issued invoice.") %></p></div></div>
             <div class="card-body">
               <div class="detail-grid">
-                <div><small>Pending</small><strong><%= stats.pending %></strong></div>
-                <div><small>Partially paid</small><strong><%= stats.partial %></strong></div>
-                <div><small>Paid</small><strong><%= stats.paid %></strong></div>
-                <div><small>Unbilled visits</small><strong><%= stats.unbilled %></strong></div>
+                <div><small><%= tt("Pending") %></small><strong><%= stats.pending %></strong></div>
+                <div><small><%= tt("Partially paid") %></small><strong><%= stats.partial %></strong></div>
+                <div><small><%= tt("Paid") %></small><strong><%= stats.paid %></strong></div>
+                <div><small><%= tt("Unbilled visits") %></small><strong><%= stats.unbilled %></strong></div>
               </div>
               <div class="divider"></div>
               <div class="quick-grid">
-                <a class="quick-action" href="/billing/invoices?status=Pending"><i class="bi bi-hourglass-split"></i> Pending</a>
-                <a class="quick-action" href="/billing/invoices?status=Partially%20Paid"><i class="bi bi-pie-chart"></i> Partial</a>
-                <a class="quick-action" href="/billing/invoices?status=Paid"><i class="bi bi-check2-circle"></i> Paid</a>
-                <a class="quick-action" href="/billing/payments"><i class="bi bi-cash-coin"></i> Payments</a>
+                <a class="quick-action" href="/billing/invoices?status=Pending"><i class="bi bi-hourglass-split"></i> <%= tt("Pending") %></a>
+                <a class="quick-action" href="/billing/invoices?status=Partially%20Paid"><i class="bi bi-pie-chart"></i> <%= tt("Partial") %></a>
+                <a class="quick-action" href="/billing/invoices?status=Paid"><i class="bi bi-check2-circle"></i> <%= tt("Paid") %></a>
+                <a class="quick-action" href="/billing/payments"><i class="bi bi-cash-coin"></i> <%= tt("Payments") %></a>
               </div>
             </div>
           </div>

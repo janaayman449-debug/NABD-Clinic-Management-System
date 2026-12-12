@@ -1,0 +1,15 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+      <div class="section-heading"><div><span class="eyebrow"><%= tt("Printable output") %></span><h2><%= tt("Printing reports") %></h2><p><%= tt("Use the Print button on any report page. The filter bar and navigation are hidden automatically by the print stylesheet.") %></p></div></div>
+      <div class="card app-card"><div class="card-body"><div class="d-flex flex-wrap gap-3"><a class="btn btn-primary" href="/reports/appointments"><i class="bi bi-calendar2-check"></i> <%= tt("Appointment report") %></a><a class="btn btn-light" href="/reports/revenue"><i class="bi bi-cash-stack"></i> <%= tt("Revenue report") %></a><a class="btn btn-light" href="/reports/doctors"><i class="bi bi-person-badge"></i> <%= tt("Doctor performance") %></a></div></div></div>
+    </main>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

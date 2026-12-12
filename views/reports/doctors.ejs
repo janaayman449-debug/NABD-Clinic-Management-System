@@ -1,0 +1,59 @@
+<%- include('../partials/head', { pageTitle }) %>
+<% const qs = new URLSearchParams({ from: filters.from, to: filters.to, branch: filters.branchId || '', doctor: filters.doctorId || '' }).toString(); %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+      <div class="section-heading print-hide">
+        <div>
+          <span class="eyebrow"><%= tt("Clinical performance") %></span>
+          <h2><%= tt("Doctor performance") %></h2>
+          <p><%= rangeLabel %> <%= tt("· Completed visits, unique patients and collections by doctor.") %></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/reports/doctors.csv?<%= qs %>" class="btn btn-light"><i class="bi bi-filetype-csv"></i> <%= tt("Export CSV") %></a>
+          <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> <%= tt("Print") %></button>
+        </div>
+      </div>
+
+      <form method="GET" action="/reports/doctors" class="filter-bar print-hide">
+        <div class="form-group"><label class="form-label" for="from"><%= tt("From") %></label><input type="date" class="form-control" id="from" name="from" value="<%= filters.from %>"></div>
+        <div class="form-group"><label class="form-label" for="to"><%= tt("To") %></label><input type="date" class="form-control" id="to" name="to" value="<%= filters.to %>"></div>
+        <% if (branches.length > 1) { %>
+        <div class="form-group"><label class="form-label" for="branch"><%= tt("Branch") %></label>
+          <select class="form-select" id="branch" name="branch"><option value=""><%= tt("All branches") %></option>
+            <% branches.forEach(branch => { %><option value="<%= branch.branch_id %>" <%= String(filters.branchId) === String(branch.branch_id) ? 'selected' : '' %>><%= branch.name %></option><% }) %>
+          </select>
+        </div>
+        <% } %>
+        <% if (role === 'admin' || role === 'receptionist') { %>
+        <div class="form-group"><label class="form-label" for="doctor"><%= tt("Doctor") %></label>
+          <select class="form-select" id="doctor" name="doctor"><option value=""><%= tt("All doctors") %></option>
+            <% doctors.forEach(doctor => { %><option value="<%= doctor.doctor_id %>" <%= String(filters.doctorId) === String(doctor.doctor_id) ? 'selected' : '' %>><%= doctor.full_name %></option><% }) %>
+          </select>
+        </div>
+        <% } %>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> <%= tt("Apply") %></button>
+        <a href="/reports/doctors" class="btn btn-light"><%= tt("Reset") %></a>
+      </form>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header"><div><h3><%= tt("Performance by doctor") %></h3><p><%= tt("Based on appointments and invoices in the selected range.") %></p></div></div>
+        <div class="card-body">
+          <% if (!rows.length) { %>
+            <div class="empty-state"><div class="empty-icon"><i class="bi bi-person-badge"></i></div><h3><%= tt("No performance data") %></h3><p><%= tt("No appointments matched the selected range and filters.") %></p></div>
+          <% } else { %>
+            <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Doctor") %></th><th><%= tt("Specialisation") %></th><th><%= tt("Appointments") %></th><th><%= tt("Completed") %></th><th><%= tt("Cancelled") %></th><th><%= tt("Completion") %></th><th><%= tt("Unique patients") %></th><th><%= tt("Collected") %></th><th><%= tt("Avg / completed") %></th></tr></thead><tbody>
+              <% rows.forEach(row => { %><tr><td><strong><%= row.doctor_name %></strong></td><td><%= row.specialization || '—' %></td><td><%= row.appointments %></td><td><%= row.completed %></td><td><%= row.cancelled %></td><td><%= row.completionRate %>%</td><td><%= row.unique_patients %></td><td><%= formatMoney(row.collected) %></td><td><%= formatMoney(row.averageCollected) %></td></tr><% }) %>
+            </tbody></table></div>
+          <% } %>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

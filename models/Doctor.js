@@ -22,9 +22,9 @@ class Doctor {
     const info = Doctor.db().prepare(
       `INSERT INTO Doctors
        (user_id, full_name, specialization, qualification, phone, email,
-        consultation_fee, is_available, is_active)
+        consultation_fee, is_available, is_active, branch_id)
        VALUES (@user_id, @full_name, @specialization, @qualification, @phone, @email,
-               @consultation_fee, @is_available, @is_active)`
+               @consultation_fee, @is_available, @is_active, @branch_id)`
     ).run({
       user_id: data.user_id || null,
       full_name: data.full_name,
@@ -34,13 +34,14 @@ class Doctor {
       email: data.email || null,
       consultation_fee: Number(data.consultation_fee || 0),
       is_available: data.is_available === 0 ? 0 : 1,
-      is_active: data.is_active === 0 ? 0 : 1
+      is_active: data.is_active === 0 ? 0 : 1,
+      branch_id: data.branch_id || 1
     });
     return Doctor.findById(info.lastInsertRowid);
   }
 
   static update(doctorId, data) {
-    const allowed = ['full_name', 'specialization', 'qualification', 'phone', 'email', 'consultation_fee', 'is_available', 'is_active'];
+    const allowed = ['full_name', 'specialization', 'qualification', 'phone', 'email', 'consultation_fee', 'is_available', 'is_active', 'branch_id'];
     const entries = Object.entries(data).filter(([key, value]) => allowed.includes(key) && value !== undefined);
     if (!entries.length) return Doctor.findById(doctorId);
     const assignments = entries.map(([key]) => `${key} = @${key}`).join(', ');
@@ -56,12 +57,16 @@ class Doctor {
     ).run(available ? 1 : 0, doctorId);
   }
 
-  static listActive({ q = '' } = {}) {
+  static listActive({ q = '', branchId = null } = {}) {
     const params = {};
     let where = 'WHERE d.is_active = 1';
     if (q) {
       where += ' AND (d.full_name LIKE @search OR d.specialization LIKE @search)';
       params.search = `%${q}%`;
+    }
+    if (branchId) {
+      where += ' AND d.branch_id = @branchId';
+      params.branchId = Number(branchId);
     }
     return Doctor.db().prepare(
       `SELECT d.*, u.is_active AS account_active
@@ -72,12 +77,16 @@ class Doctor {
     ).all(params);
   }
 
-  static listWithStats({ q = '', page = 1, limit = 12 } = {}) {
+  static listWithStats({ q = '', page = 1, limit = 12, branchId = null } = {}) {
     const params = {};
     let where = 'WHERE d.is_active = 1';
     if (q) {
       where += ' AND (d.full_name LIKE @search OR d.specialization LIKE @search)';
       params.search = `%${q}%`;
+    }
+    if (branchId) {
+      where += ' AND d.branch_id = @branchId';
+      params.branchId = Number(branchId);
     }
     const total = Doctor.db().prepare(`SELECT COUNT(*) AS c FROM Doctors d ${where}`).get(params).c;
     const rows = Doctor.db().prepare(
@@ -135,16 +144,18 @@ class Doctor {
     return Boolean(row);
   }
 
-  static availableForDate(dateISO) {
+  static availableForDate(dateISO, branchId = null) {
     const { dayName } = require('../utils/helpers');
+    const branchSql = branchId ? 'AND d.branch_id = ?' : '';
+    const params = branchId ? [dayName(dateISO), Number(branchId)] : [dayName(dateISO)];
     return Doctor.db().prepare(
       `SELECT d.*, s.start_time, s.end_time
        FROM Doctors d
        JOIN DoctorSchedules s ON s.doctor_id = d.doctor_id
        WHERE d.is_active = 1 AND d.is_available = 1
-         AND s.day_of_week = ? AND s.is_available = 1
+         AND s.day_of_week = ? AND s.is_available = 1 ${branchSql}
        ORDER BY d.full_name COLLATE NOCASE`
-    ).all(dayName(dateISO));
+    ).all(...params);
   }
 }
 

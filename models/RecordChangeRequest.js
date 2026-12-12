@@ -20,11 +20,24 @@ class RecordChangeRequest {
   }
 
   static create({ record_id, requested_by, proposed_diagnosis, proposed_treatment_notes }) {
-    const info = RecordChangeRequest.db().prepare(
+    const db = RecordChangeRequest.db();
+    const current = db.prepare(
+      'SELECT diagnosis, treatment_notes FROM MedicalRecords WHERE record_id = ?'
+    ).get(record_id);
+    if (!current) return null;
+    const info = db.prepare(
       `INSERT INTO RecordChangeRequests
-       (record_id, requested_by, proposed_diagnosis, proposed_treatment_notes, status)
-       VALUES (?, ?, ?, ?, 'Pending')`
-    ).run(record_id, requested_by, proposed_diagnosis, proposed_treatment_notes || null);
+       (record_id, requested_by, proposed_diagnosis, proposed_treatment_notes,
+        previous_diagnosis, previous_treatment_notes, status)
+       VALUES (?, ?, ?, ?, ?, ?, 'Pending')`
+    ).run(
+      record_id,
+      requested_by,
+      proposed_diagnosis,
+      proposed_treatment_notes || null,
+      current.diagnosis || null,
+      current.treatment_notes || null
+    );
     return RecordChangeRequest.findById(info.lastInsertRowid);
   }
 

@@ -1,0 +1,63 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow"><%= tt("Insurance") %></span>
+          <h2><%= tt("Insurance claims") %></h2>
+          <p><%= tt("Claims are created automatically when an invoice uses an insurance policy.") %></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/billing/invoices" class="btn btn-light"><i class="bi bi-receipt"></i> <%= tt("Invoices") %></a>
+          <a href="/billing/payments" class="btn btn-light"><i class="bi bi-credit-card"></i> <%= tt("Payments") %></a>
+        </div>
+      </div>
+
+      <div class="card app-card">
+        <div class="card-header app-card-header">
+          <div><h3><%= tt("Claim ledger") %></h3><p><%= tt("Newest claims first. Update a status from the invoice detail screen.") %></p></div>
+          <span class="badge badge-soft-blue"><%= pager.total %> <%= tt("total") %></span>
+        </div>
+        <div class="card-body">
+          <% if (!claims.length) { %>
+            <div class="empty-state">
+              <div class="empty-icon"><i class="bi bi-shield-check"></i></div>
+              <h3><%= tt("No insurance claims yet") %></h3>
+              <p><%= tt("Generate an invoice with an insurance policy and a claim will appear here.") %></p>
+              <a href="/billing/invoices/generate" class="btn btn-primary btn-sm"><%= tt("Generate invoice") %></a>
+            </div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table class="app-table">
+                <thead><tr><th><%= tt("Claim") %></th><th><%= tt("Invoice") %></th><th><%= tt("Patient") %></th><th><%= tt("Provider") %></th><th><%= tt("Amount") %></th><th><%= tt("Status") %></th><th><%= tt("Submitted") %></th></tr></thead>
+                <tbody>
+                  <% claims.forEach(claim => { %>
+                    <tr>
+                      <td class="row-title"><%= claim.claim_number %></td>
+                      <td><a href="/billing/invoices/<%= claim.invoice_id %>"><%= claim.invoice_number %></a></td>
+                      <td><%= claim.patient_name %></td>
+                      <td><%= claim.insurance_provider %><div class="row-sub"><%= claim.policy_number %></div></td>
+                      <td class="row-title"><%= formatMoney(claim.amount) %></td>
+                      <td><span class="badge <%= statusBadgeClass(claim.status) %>"><%= statusLabel(claim.status) %></span></td>
+                      <td class="row-sub"><%= claim.submitted_at ? formatDate(claim.submitted_at) : '—' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+            <%- include('../partials/pagination', { currentPath: '/billing/claims' }) %>
+          <% } %>
+        </div>
+      </div>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<%- include('../partials/head', { pageTitle }) %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+      <div class="section-heading">
+        <div><span class="eyebrow"><%= tt("Organisation") %></span><h2><%= tt("Branches") %></h2><p><%= tt("Each appointment, doctor and invoice belongs to a branch. Existing records are assigned to the default Main Branch.") %></p></div>
+        <a href="/admin/branches/new" class="btn btn-primary"><i class="bi bi-plus-circle"></i> <%= tt("New branch") %></a>
+      </div>
+      <% if (errors.form) { %><div class="alert alert-danger app-alert"><%= tt(errors.form) %></div><% } %>
+      <div class="card app-card">
+        <div class="card-header app-card-header"><div><h3><%= tt("Clinic branches") %></h3><p><%= branches.length %> <%= plural(branches.length, t('common.branch'), t('common.branches')) %> configured.</p></div></div>
+        <div class="card-body">
+          <% if (!branches.length) { %><div class="empty-state"><h3><%= tt("No branches") %></h3><p><%= tt("Create the first branch.") %></p></div><% } else { %>
+          <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Branch") %></th><th><%= tt("Code") %></th><th><%= tt("Contact") %></th><th><%= tt("Doctors") %></th><th><%= tt("Appointments") %></th><th><%= tt("Staff") %></th><th><%= tt("Status") %></th><th class="text-end"><%= tt("Actions") %></th></tr></thead><tbody>
+            <% branches.forEach(branch => { %><tr><td><strong><%= branch.name %></strong><br><small class="text-muted" dir="auto"><%= branch.address || '-' %></small></td><td><span class="badge badge-soft-blue"><%= branch.code %></span></td><td><bdi><%= branch.phone || '-' %></bdi><br><small class="text-muted"><bdi><%= branch.email || '' %></bdi></small></td><td><%= branch.doctor_count %></td><td><%= branch.appointment_count %></td><td><%= branch.staff_count %></td><td><span class="badge <%= branch.is_active ? 'badge-soft-green' : 'badge-soft-red' %>"><%= branch.is_active ? tt("Active") : tt("Inactive") %></span></td><td class="text-end"><a class="btn btn-sm btn-light" href="/admin/branches/<%= branch.branch_id %>/edit"><i class="bi bi-pencil"></i> <%= tt("Edit") %></a></td></tr><% }) %>
+          </tbody></table></div>
+          <% } %>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

@@ -83,12 +83,17 @@ flowchart LR
 
     Admin --> AdminModule[Users, audit, approvals, archive restore]
     Admin --> AllStaff[Operational modules]
+    Admin --> Reports[Branches, reports, backups]
     Reception --> PatientModule[Registration, search, insurance]
     Reception --> AppointmentModule[Booking, reschedule, cancel, reminders]
+    Reception --> ReadRecords[Read-only records]
     Doctor --> DoctorModule[Schedule, own appointments, completion]
     Doctor --> RecordModule[Records, prescriptions, attachments]
-    Billing --> BillingModule[Invoices, adjustments, payments, receipts]
+    Billing --> BillingModule[Invoices, line items, tax, payments, receipts]
+    Billing --> Claims[Insurance claim ledger]
+    Billing --> Revenue[Revenue report]
     Patient --> Portal[Own appointments, records, invoices, notifications]
+    Patient --> SelfService[Public registration and password reset]
 ```
 
 ## 4. Entity relationship diagram
@@ -262,7 +267,7 @@ sequenceDiagram
     S->>E: emit appointment:booked
     E->>N: observer callback
     N->>DB: INSERT notification (pending)
-    N->>G: send mock email/SMS
+    N->>G: send SMS via mock / email via configured provider
     G-->>N: success or error
     N->>DB: UPDATE retry/status/follow-up
     S-->>A: appointment row
@@ -312,9 +317,10 @@ sequenceDiagram
     B->>C: POST invoice for completed appointment
     C->>S: generateInvoice()
     S->>DB: Check status=Completed and no existing invoice
-    S->>S: calculate discount/insurance/payable
-    S->>DB: INSERT invoice
-    C-->>B: Invoice detail
+    S->>S: Normalise line items, tax, discount, insurance
+    S->>DB: INSERT invoice + invoice items
+    S->>DB: INSERT or update insurance claim when insured
+    C-->>B: Invoice detail with claim panel
 
     B->>C: POST payment method/amount
     C->>S: processPayment()
@@ -326,7 +332,7 @@ sequenceDiagram
     S->>DB: SUM completed payments
     S->>DB: UPDATE invoice status
     S->>DB: COMMIT
-    C-->>B: 302 printable receipt
+    C-->>B: 302 printable receipt or CSV
 ```
 
 ## 8. Old medical-record approval
@@ -434,3 +440,120 @@ sessionContext → login check → role check → doctor/patient profile check �
 ```
 
 CSRF protection runs before route handlers. The central error handler converts upload errors into flashes and renders safe error pages for all other failures.
+
+## 13. Phase 3 data model additions
+
+```mermaid
+erDiagram
+    Branches ||--o{ Users : "scopes staff"
+    Branches ||--o{ Patients : "registers at"
+    Branches ||--o{ Appointments : "hosts"
+    Branches ||--o{ MedicalRecords : "stores"
+    Invoices ||--o{ InvoiceItems : "contains"
+    Invoices ||--o| InsuranceClaims : "may create"
+    Insurance ||--o{ InsuranceClaims : "covers"
+    Users ||--o{ Backups : "creates"
+    Users ||--o{ EmailDeliveries : "triggers"
+
+    Branches {
+        int branch_id PK
+        string name
+        string code
+        string address
+        string phone
+        int is_active
+    }
+
+    InvoiceItems {
+        int item_id PK
+        int invoice_id FK
+        string description
+        decimal quantity
+        decimal unit_price
+        decimal tax_rate
+    }
+
+    InsuranceClaims {
+        int claim_id PK
+        int invoice_id FK
+        int insurance_id FK
+        decimal claim_amount
+        string status
+        datetime submitted_at
+    }
+
+    Backups {
+        int backup_id PK
+        string file_path
+        string filename
+        int size_bytes
+        string checksum_sha256
+        string backup_type
+        string integrity_status
+    }
+
+    LoginAttempts {
+        string attempt_key PK
+        int count
+        int first_attempt
+        int last_attempt
+    }
+
+    EmailDeliveries {
+        int delivery_id PK
+        string recipient
+        string subject
+        string template
+        string provider
+        string status
+    }
+```
+
+### 13.1 Migration flow
+
+```mermaid
+flowchart LR
+    Start[App starts] --> Open[Open SQLite in WAL mode]
+    Open --> Base[Apply idempotent schema.sql]
+    Base --> Check{Pending migrations?}
+    Check -- No --> Ready[Serve requests]
+    Check -- Yes --> Backup[VACUUM INTO pre-migration backup]
+    Backup --> Tx[Run additive migration in a transaction]
+    Tx --> Track[Record in schema_migrations]
+    Track --> Ready
+```
+
+### 13.2 Reminder scheduler
+
+```mermaid
+sequenceDiagram
+    participant T as Timer (15 min)
+    participant N as NotificationService
+    participant DB as SQLite
+    T->>N: runReminderSweep(24h horizon)
+    N->>DB: Find upcoming active appointments
+    N->>DB: Check unique event_key
+    alt new reminder
+        N->>DB: INSERT notification with dedupe key
+    else already queued
+        N-->>T: skip duplicate
+    end
+```
+
+### 13.3 Email delivery states
+
+```mermaid
+stateDiagram-v2
+    [*] --> not_configured: no provider credentials
+    [*] --> sent: provider accepts request
+    [*] --> failed: provider error or missing recipient
+    not_configured --> [*]: UI states no email was sent
+    failed --> [*]: audited error, no false success
+    sent --> [*]
+```
+
+Password-reset tokens are never logged in production and are stored only as SHA-256 hashes. The email adapter records every attempt in `EmailDeliveries` without storing message bodies or tokens.
+
+### 13.4 Internationalisation and RTL
+
+`middleware/i18n.js` resolves language from the session, user preference or `Accept-Language`, then exposes `t()` and `dir` to every view. Arabic loads Bootstrap RTL and `public/css/app.css` mirrors sidebar, margins, alignment and form controls. The language route stores the choice in the session and, when signed in, on the user record.

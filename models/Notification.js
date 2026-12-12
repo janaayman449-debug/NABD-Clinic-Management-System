@@ -22,12 +22,18 @@ class Notification {
   }
 
   static create(data) {
+    if (data.event_key) {
+      const existing = Notification.findByEventKey(data.event_key);
+      if (existing) return existing;
+    }
     const info = Notification.db().prepare(
       `INSERT INTO Notifications
        (appointment_id, user_id, recipient_type, recipient_id, channel, recipient_address,
-        message, status, retry_count, max_retries, next_retry, sent_at, follow_up_required, error_message)
+        message, status, retry_count, max_retries, next_retry, sent_at, follow_up_required,
+        error_message, event_key, message_type, reminder_for, delivery_provider)
        VALUES (@appointment_id, @user_id, @recipient_type, @recipient_id, @channel, @recipient_address,
-               @message, @status, @retry_count, @max_retries, @next_retry, @sent_at, @follow_up_required, @error_message)`
+               @message, @status, @retry_count, @max_retries, @next_retry, @sent_at, @follow_up_required,
+               @error_message, @event_key, @message_type, @reminder_for, @delivery_provider)`
     ).run({
       appointment_id: data.appointment_id || null,
       user_id: data.user_id || null,
@@ -42,9 +48,18 @@ class Notification {
       next_retry: data.next_retry || null,
       sent_at: data.sent_at || null,
       follow_up_required: data.follow_up_required ? 1 : 0,
-      error_message: data.error_message || null
+      error_message: data.error_message || null,
+      event_key: data.event_key || null,
+      message_type: data.message_type || null,
+      reminder_for: data.reminder_for || null,
+      delivery_provider: data.delivery_provider || null
     });
     return Notification.findById(info.lastInsertRowid);
+  }
+
+  static findByEventKey(eventKey) {
+    if (!eventKey) return null;
+    return Notification.db().prepare(`${BASE_SELECT} WHERE n.event_key = ?`).get(eventKey) || null;
   }
 
   static findById(notificationId) {
@@ -52,7 +67,7 @@ class Notification {
   }
 
   static updateAttempt(notificationId, data) {
-    const allowed = ['status', 'retry_count', 'next_retry', 'sent_at', 'follow_up_required', 'error_message'];
+    const allowed = ['status', 'retry_count', 'next_retry', 'sent_at', 'follow_up_required', 'error_message', 'delivery_provider'];
     const entries = Object.entries(data).filter(([key]) => allowed.includes(key));
     if (!entries.length) return Notification.findById(notificationId);
     const assignments = entries.map(([key]) => `${key} = @${key}`).join(', ');

@@ -1,0 +1,92 @@
+<%- include('../partials/head', { pageTitle }) %>
+<% const qs = new URLSearchParams({ from: filters.from, to: filters.to, status: filters.status || '', branch: filters.branchId || '' }).toString(); %>
+<div class="app-shell">
+  <%- include('../partials/sidebar') %>
+  <div class="app-main">
+    <%- include('../partials/topbar') %>
+    <main class="app-content">
+      <%- include('../partials/flash') %>
+      <div class="section-heading print-hide">
+        <div>
+          <span class="eyebrow"><%= tt("Financial report") %></span>
+          <h2><%= tt("Revenue report") %></h2>
+          <p><%= rangeLabel %> <%= tt("· Collections, tax, insurance and outstanding balances from the database.") %></p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/reports/revenue.csv?<%= qs %>" class="btn btn-light"><i class="bi bi-filetype-csv"></i> <%= tt("Export CSV") %></a>
+          <button type="button" class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> <%= tt("Print") %></button>
+        </div>
+      </div>
+
+      <form method="GET" action="/reports/revenue" class="filter-bar print-hide">
+        <div class="form-group"><label class="form-label" for="from"><%= tt("From") %></label><input type="date" class="form-control" id="from" name="from" value="<%= filters.from %>"></div>
+        <div class="form-group"><label class="form-label" for="to"><%= tt("To") %></label><input type="date" class="form-control" id="to" name="to" value="<%= filters.to %>"></div>
+        <div class="form-group"><label class="form-label" for="status"><%= tt("Invoice status") %></label>
+          <select class="form-select" id="status" name="status">
+            <option value=""><%= tt("All statuses") %></option>
+            <% ['Pending','Partially Paid','Paid','Cancelled'].forEach(status => { %><option value="<%= status %>" <%= filters.status === status ? 'selected' : '' %>><%= statusLabel(status) %></option><% }) %>
+          </select>
+        </div>
+        <% if (branches.length > 1) { %>
+        <div class="form-group"><label class="form-label" for="branch"><%= tt("Branch") %></label>
+          <select class="form-select" id="branch" name="branch"><option value=""><%= tt("All branches") %></option>
+            <% branches.forEach(branch => { %><option value="<%= branch.branch_id %>" <%= String(filters.branchId) === String(branch.branch_id) ? 'selected' : '' %>><%= branch.name %></option><% }) %>
+          </select>
+        </div>
+        <% } %>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-funnel"></i> <%= tt("Apply") %></button>
+        <a href="/reports/revenue" class="btn btn-light"><%= tt("Reset") %></a>
+      </form>
+
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Billed") %></small><div class="stat-value"><%= formatMoney(summary.billed) %></div><small class="text-muted"><%= summary.invoiceCount %> <%= plural(summary.invoiceCount, t('common.invoice'), t('common.invoices')) %></small></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Collected") %></small><div class="stat-value"><%= formatMoney(summary.paid) %></div><small class="text-muted"><%= tt("Completed payments") %></small></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Outstanding") %></small><div class="stat-value"><%= formatMoney(summary.outstanding) %></div><small class="text-muted"><%= tt("Payable minus collected") %></small></div></div></div>
+        <div class="col-6 col-xl-3"><div class="card app-card"><div class="card-body"><small class="text-muted"><%= tt("Tax / insurance") %></small><div class="stat-value"><%= formatMoney(summary.taxes) %></div><small class="text-muted"><%= formatMoney(summary.insurance) %> <%= tt("insurance") %></small></div></div></div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-xl-5">
+          <div class="card app-card h-100">
+            <div class="card-header app-card-header"><div><h3><%= tt("Payment methods") %></h3><p><%= tt("Completed payments only.") %></p></div></div>
+            <div class="card-body">
+              <% if (!summary.byMethod.length) { %><div class="empty-state"><p><%= tt("No payments in this range.") %></p></div><% } else { %>
+              <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Method") %></th><th><%= tt("Payments") %></th><th><%= tt("Amount") %></th></tr></thead><tbody>
+                <% summary.byMethod.forEach(row => { %><tr><td><%= methodLabel(row.method) %></td><td><%= row.count %></td><td><%= formatMoney(row.amount) %></td></tr><% }) %>
+              </tbody></table></div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-7">
+          <div class="card app-card h-100">
+            <div class="card-header app-card-header"><div><h3><%= tt("By doctor") %></h3><p><%= tt("Billed and paid invoice values.") %></p></div></div>
+            <div class="card-body">
+              <% if (!summary.byDoctor.length) { %><div class="empty-state"><p><%= tt("No invoices in this range.") %></p></div><% } else { %>
+              <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Doctor") %></th><th><%= tt("Invoices") %></th><th><%= tt("Payable") %></th><th><%= tt("Paid") %></th></tr></thead><tbody>
+                <% summary.byDoctor.forEach(row => { %><tr><td><%= row.doctor_name %></td><td><%= row.invoices %></td><td><%= formatMoney(row.payable) %></td><td><%= formatMoney(row.paid) %></td></tr><% }) %>
+              </tbody></table></div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card app-card mt-4">
+        <div class="card-header app-card-header"><div><h3><%= tt("Invoice detail") %></h3><p><%= rows.length %> <%= plural(rows.length, t('common.row'), t('common.rows')) %> <%= tt("(maximum 1,000).") %></p></div></div>
+        <div class="card-body">
+          <% if (!rows.length) { %>
+            <div class="empty-state"><div class="empty-icon"><i class="bi bi-receipt"></i></div><h3><%= tt("No invoices found") %></h3><p><%= tt("Try widening the date range or clearing filters.") %></p></div>
+          <% } else { %>
+            <div class="table-wrap"><table class="app-table"><thead><tr><th><%= tt("Invoice") %></th><th><%= tt("Issued") %></th><th><%= tt("Patient") %></th><th><%= tt("Doctor") %></th><th><%= tt("Subtotal") %></th><th><%= tt("Tax") %></th><th><%= tt("Insurance") %></th><th><%= tt("Payable") %></th><th><%= tt("Paid") %></th><th><%= tt("Status") %></th></tr></thead><tbody>
+              <% rows.forEach(row => { %><tr><td><a href="/billing/invoices/<%= row.invoice_id %>"><%= row.invoice_number %></a></td><td><%= formatDate(row.issue_date) %></td><td><%= row.patient_name %></td><td><%= row.doctor_name %></td><td><%= formatMoney(row.subtotal) %></td><td><%= formatMoney(row.tax_amount) %></td><td><%= formatMoney(row.insurance_amount) %></td><td><%= formatMoney(row.payable_amount) %></td><td><%= formatMoney(row.paid_amount) %></td><td><span class="badge badge-soft-blue"><%= statusLabel(row.status) %></span></td></tr><% }) %>
+            </tbody></table></div>
+          <% } %>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>
